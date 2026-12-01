@@ -148,7 +148,7 @@
       return '<h2 class="composer__title">Quel événement préparez-vous ?</h2>' +
         '<div class="cz-types">' + TYPES.map(function (x, i) {
           return '<label class="cz-type"><input type="radio" name="type" value="' + x.id + '"' + (state.type === x.id ? ' checked' : '') + '>' +
-            '<span class="cz-type__box">' + (x.img ? '<span class="cz-type__img"><img src="' + x.img + '" alt=""></span>' : thumb(x.icon, i)) + '<strong>' + esc(x.label) + '</strong></span></label>';
+            '<span class="cz-type__box">' + (x.img ? '<span class="cz-type__img"><img src="' + U.thumb(x.img) + '" alt=""></span>' : thumb(x.icon, i)) + '<strong>' + esc(x.label) + '</strong></span></label>';
         }).join('') + '</div>' +
         '<div class="composer__row">' +
           '<label class="field field--guests"><span>Nombre d\'invités : <b id="guestsOut">' + state.guests + '</b></span>' +
@@ -209,7 +209,7 @@
             var n = Object.keys(state.dishes).filter(function (k) { return state.dishes[k] && k.indexOf(c.id + ':') === 0; }).length;
             var inc = catIncluded(c.id);
             return '<button type="button" class="cz-cat" data-cat="' + esc(c.id) + '">' +
-              (c.image ? '<span class="cz-cat__img"><img src="' + esc(c.image) + '" alt=""></span>' : '<span class="cz-cat__img ph cf-ph tone-' + (i % 8 + 1) + '">' + T.icons[CAT_ICONS[c.id] || 'traiteur'] + '</span>') +
+              (c.image ? '<span class="cz-cat__img"><img src="' + esc(U.thumb(c.image)) + '" alt=""></span>' : '<span class="cz-cat__img ph cf-ph tone-' + (i % 8 + 1) + '">' + T.icons[CAT_ICONS[c.id] || 'traiteur'] + '</span>') +
               '<span class="cz-cat__text"><span class="cz-cat__num">' + String(i + 1).padStart(2, '0') + '</span><strong>' + esc(c.title) + '</strong>' +
               '<span>' + (inc ? 'Inclus dans votre pack' : (c.items || []).length + ' plats') + (n ? ' · <b>' + n + ' choisi' + (n > 1 ? 's' : '') + '</b>' : '') + '</span></span>' +
               '<span class="cz-cat__go" aria-hidden="true">→</span></button>';
@@ -217,14 +217,14 @@
       } else {
         var inc = catIncluded(open.id);
         catBlock = '<div class="cz-cathead"><button type="button" class="cz-back" data-cat="">← Toutes les familles</button>' +
-          (open.image ? '<span class="cz-cathead__img"><img src="' + esc(open.image) + '" alt=""></span>' : '') +
+          (open.image ? '<span class="cz-cathead__img"><img src="' + esc(U.thumb(open.image)) + '" alt=""></span>' : '') +
           '<h3>' + esc(open.title) + '</h3>' + (inc ? '<span class="cz-inc">Inclus dans votre pack</span>' : '') + '</div>' +
           '<div class="cz-dishes">' + (open.items || []).map(function (d, i) {
             var key = open.id + ':' + d;
             var inMenu = menus.length && packMenus(p)[state.pkgMenu] && dishInMenu(d, packMenus(p)[state.pkgMenu].label);
             var on = inMenu || !!state.dishes[key];
             return '<label class="cz-dish' + (on ? ' is-on' : '') + (inMenu ? ' is-included' : '') + '"><input type="checkbox" data-dish="' + esc(key) + '"' + (on ? ' checked' : '') + (inMenu ? ' disabled' : '') + '>' +
-              (dishPhoto(open, d) ? '<span class="cz-thumb cz-thumb--photo" aria-hidden="true"><img src="' + esc(dishPhoto(open, d)) + '" alt=""></span>' : thumb(CAT_ICONS[open.id] || 'traiteur', i)) +
+              (dishPhoto(open, d) ? '<span class="cz-thumb cz-thumb--photo" aria-hidden="true"><img src="' + esc(U.thumb(dishPhoto(open, d))) + '" alt=""></span>' : thumb(CAT_ICONS[open.id] || 'traiteur', i)) +
               '<span class="cz-dish__name">' + esc(d) + '</span>' +
               '<span class="cz-dish__tag">' + (inMenu ? 'Dans votre menu' : on ? 'Ajouté' : 'Ajouter') + '</span>' +
               '<span class="opt__check" aria-hidden="true">' + T.icons.check + '</span></label>';
@@ -285,8 +285,8 @@
   }
   function menuThumb(label, i) {
     var ph = menuPhotos(label);
-    if (ph.length === 2) return '<span class="cz-split" aria-hidden="true"><img src="' + esc(ph[0]) + '" alt=""><img src="' + esc(ph[1]) + '" alt=""><i></i></span>';
-    if (ph.length === 1) return '<span class="cz-split cz-split--one" aria-hidden="true"><img src="' + esc(ph[0]) + '" alt=""></span>';
+    if (ph.length === 2) return '<span class="cz-split" aria-hidden="true"><img src="' + esc(U.thumb(ph[0])) + '" alt=""><img src="' + esc(U.thumb(ph[1])) + '" alt=""><i></i></span>';
+    if (ph.length === 1) return '<span class="cz-split cz-split--one" aria-hidden="true"><img src="' + esc(U.thumb(ph[0])) + '" alt=""></span>';
     return thumb('traiteur', i + 2);
   }
   function dishPhoto(cat, name) {
@@ -385,7 +385,7 @@
   function flyPhoto(src, from, to, fromR, toR, done) {
     var p = document.createElement('div');
     p.className = 'pt-photo';
-    p.style.backgroundImage = 'url("' + src + '")';
+    p.style.backgroundImage = 'url("' + U.thumb(src) + '")';
     p.style.left = from.left + 'px'; p.style.top = from.top + 'px'; p.style.width = from.width + 'px'; p.style.height = from.height + 'px';
     document.body.appendChild(p);
     var a = p.animate([Object.assign(box(from), { borderRadius: fromR }), Object.assign(box(to), { borderRadius: toR })], { duration: 560, easing: 'cubic-bezier(.65, 0, .25, 1)', fill: 'forwards' });

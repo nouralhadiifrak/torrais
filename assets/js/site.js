@@ -218,7 +218,7 @@
     var list = data.occasions.filter(function (o) { return !occasion || o.id !== occasion.id; });
     box.innerHTML = list.map(function (o, i) {
       return '<a class="occasion" href="' + occUrl(o) + '"><div class="occasion__img">' +
-        (o.image ? '<img src="' + esc(o.image) + '" alt="' + esc(o.title) + '" loading="lazy">' : placeholder(i + 1, 'Photo à venir')) + '</div>' +
+        (o.image ? '<img src="' + esc(U.thumb(o.image)) + '" alt="' + esc(o.title) + '" loading="lazy">' : placeholder(i + 1, 'Photo à venir')) + '</div>' +
         '<div class="occasion__body"><span class="occasion__tag">' + String(i + 1).padStart(2, '0') + '</span><h3>' + esc(o.title) + '</h3><p>' + esc(o.short) + '</p>' +
         '<span class="occasion__more">Découvrir →</span></div></a>';
     }).join('');
@@ -229,7 +229,7 @@
     if (!box) return;
     box.innerHTML = data.services.map(function (sv) {
       if (sv.image) {
-        return '<article class="service service--photo"><div class="service__img"><img src="' + esc(sv.image) + '" alt="' + esc(sv.title) + '" loading="lazy"></div>' +
+        return '<article class="service service--photo"><div class="service__img"><img src="' + esc(U.thumb(sv.image)) + '" alt="' + esc(sv.title) + '" loading="lazy"></div>' +
           '<div class="service__body"><h3>' + esc(sv.title) + '</h3><p>' + esc(sv.text) + '</p></div></article>';
       }
       return '<article class="service"><div class="service__icon">' + (T.icons[sv.icon] || T.icons.deco) + '</div>' +
@@ -244,7 +244,7 @@
     if (!dishes.length) { $('#carte').hidden = true; return; }
     if (track.classList.contains('coverflow')) { coverflow(track, dishes); return; }
     track.innerHTML = dishes.map(function (d, i) {
-      return '<article class="dish"><div class="dish__img">' + (d.image ? '<img src="' + esc(d.image) + '" alt="' + esc(d.name) + '" loading="lazy">' : placeholder(i)) + '</div>' +
+      return '<article class="dish"><div class="dish__img">' + (d.image ? '<img src="' + esc(U.thumb(d.image)) + '" alt="' + esc(d.name) + '" loading="lazy">' : placeholder(i)) + '</div>' +
         '<div class="dish__body"><h3>' + esc(d.name) + '</h3><p>' + esc(d.text) + '</p></div></article>';
     }).join('');
   }
@@ -279,7 +279,7 @@
     $('#packTitle').textContent = 'Pack ' + p.name;
     $('#packLead').textContent = gLabel + (p.place ? ' · ' + p.place : '') + (from ? ' · à partir de ' + packPrice(from) : soon ? ' · détails à venir' : '');
     var bg = p.image || (occ && occ.image) || 'assets/img/salle.jpg';
-    $('#pageHeroBg').style.backgroundImage = 'url("' + bg + '")';
+    $('#pageHeroBg').style.backgroundImage = 'url("' + U.thumb(bg) + '")';
     $('#packWa').setAttribute('data-wa-text', 'Bonjour TORRAIS EVENT, je suis intéressé(e) par le pack ' + p.name + ' (' + gLabel + ').');
     $('#packHeading').textContent = 'Pack ' + p.name + ', ' + gLabel.toLowerCase();
     // présentation : texte du gérant, sinon un résumé tiré du contenu du pack
@@ -307,7 +307,7 @@
       ['Le lieu', 'La décoration', 'La neggafa', 'Le dîner', 'Les douceurs'].map(function (t) { return { label: t }; });
     $('#packGallery').innerHTML = slots.map(function (x, i) {
       return '<figure class="pack-gallery__item' + (i === 0 ? ' pack-gallery__item--big' : '') + '">' +
-        (x.src ? '<img src="' + esc(x.src) + '" alt="Pack ' + esc(p.name) + '" loading="lazy">' : '<span class="ph cf-ph tone-' + (i % 8 + 1) + '">' + T.icons[DISH_ICONS[i % 2]] + '<strong>' + esc(x.label) + '</strong><em>Photo à venir</em></span>') + '</figure>';
+        (x.src ? '<img src="' + esc(U.thumb(x.src)) + '" alt="Pack ' + esc(p.name) + '" loading="lazy">' : '<span class="ph cf-ph tone-' + (i % 8 + 1) + '">' + T.icons[DISH_ICONS[i % 2]] + '<strong>' + esc(x.label) + '</strong><em>Photo à venir</em></span>') + '</figure>';
     }).join('');
     // inclus
     var incl = p.features || [];
@@ -340,8 +340,8 @@
     var icons = ['deco', 'tyafer', 'deco', 'traiteur', 'buffet', 'tyafer', 'deco', 'traiteur'];
     box.innerHTML = (data.site.weddingSteps || []).map(function (st, i) {
       return '<article class="occasion wstep"><div class="occasion__img">' +
-        (st.images && st.images.length > 1 ? '<span class="wstep__split"><img src="' + esc(st.images[0]) + '" alt="" loading="lazy"><img src="' + esc(st.images[1]) + '" alt="" loading="lazy"><i></i></span>' :
-         st.image ? '<img src="' + esc(st.image) + '" alt="' + esc(st.title) + '" loading="lazy">' :
+        (st.images && st.images.length > 1 ? '<span class="wstep__split"><img src="' + esc(U.thumb(st.images[0])) + '" alt="" loading="lazy"><img src="' + esc(U.thumb(st.images[1])) + '" alt="" loading="lazy"><i></i></span>' :
+         st.image ? '<img src="' + esc(U.thumb(st.image)) + '" alt="' + esc(st.title) + '" loading="lazy">' :
           '<span class="ph cf-ph tone-' + (i % 8 + 1) + '">' + T.icons[icons[i % icons.length]] + '<strong>' + esc(st.title) + '</strong><em>Photo à venir</em></span>') + '</div>' +
         '<div class="occasion__body"><span class="occasion__tag">' + String(i + 1).padStart(2, '0') + '</span><h3>' + esc(st.title) + '</h3><p>' + esc(st.text) + '</p>' +
         (st.options && st.options.length ? '<div class="wstep__opts">' + (st.choose ? '<span class="wstep__label">Au choix</span>' : '') +
@@ -357,7 +357,7 @@
     if (grid) {
       grid.innerHTML = (data.site.dishes || []).map(function (d, i) {
         return '<article class="sig" id="plat-' + i + '"><div class="sig__img">' +
-          (d.image ? '<img src="' + esc(d.image) + '" alt="' + esc(d.name) + '" loading="lazy">' : '<span class="ph cf-ph tone-' + (i % 8 + 1) + '">' + T.icons[DISH_ICONS[i % 2]] + '<strong>' + esc(d.name) + '</strong><em>Photo à venir</em></span>') +
+          (d.image ? '<img src="' + esc(U.thumb(d.image)) + '" alt="' + esc(d.name) + '" loading="lazy">' : '<span class="ph cf-ph tone-' + (i % 8 + 1) + '">' + T.icons[DISH_ICONS[i % 2]] + '<strong>' + esc(d.name) + '</strong><em>Photo à venir</em></span>') +
           '</div><div class="sig__body"><span class="sig__num">' + String(i + 1).padStart(2, '0') + '</span><h3>' + esc(d.name) + '</h3><p>' + esc(d.text || '') + '</p></div></article>';
       }).join('');
     }
@@ -366,7 +366,7 @@
     if (famBox) {
       famBox.innerHTML = cats.map(function (c, i) {
         return '<a class="occasion" href="#cat-' + esc(c.id) + '"><div class="occasion__img">' +
-          (c.image ? '<img src="' + esc(c.image) + '" alt="' + esc(c.title) + '" loading="lazy">' :
+          (c.image ? '<img src="' + esc(U.thumb(c.image)) + '" alt="' + esc(c.title) + '" loading="lazy">' :
             '<span class="ph cf-ph tone-' + (i % 8 + 1) + '">' + T.icons[DISH_ICONS[i % 2]] + '<strong>' + esc(c.title) + '</strong><em>Photo à venir</em></span>') + '</div>' +
           '<div class="occasion__body"><span class="occasion__tag">' + String(i + 1).padStart(2, '0') + '</span><h3>' + esc(c.title) + '</h3><p>' + esc(c.short) + '</p>' +
           '<span class="occasion__more">Voir les plats →</span></div></a>';
@@ -382,7 +382,7 @@
             var photos = (d.photos || []).filter(Boolean);
             var id = c.id === 'plats' ? ' id="plat-' + j + '"' : '';
             return '<figure class="mdish' + (photos.length > 1 ? ' mdish--duo' : '') + '"' + id + '><div class="mdish__img">' +
-              (photos.length ? photos.map(function (p, k) { return '<img src="' + esc(p) + '" alt="' + (k ? '' : esc(d.name)) + '" loading="lazy">'; }).join('') :
+              (photos.length ? photos.map(function (p, k) { return '<img src="' + esc(U.thumb(p)) + '" alt="' + (k ? '' : esc(d.name)) + '" loading="lazy">'; }).join('') :
                 '<span class="ph cf-ph tone-' + (ph++ % 8 + 1) + '">' + T.icons[DISH_ICONS[j % 2]] + '<em>Photo à venir</em></span>') +
               '</div><figcaption>' + esc(d.name) + '</figcaption></figure>';
           }).join('') + '</div></section>';
@@ -401,7 +401,7 @@
       '<button type="button" class="cf-arrow cf-arrow--next" data-cf="next" aria-label="Plat suivant">›</button>' +
       '<div class="coverflow__stage">' + dishes.map(function (d, i) {
       return '<button type="button" class="cf-card" data-i="' + i + '" aria-label="' + esc(d.name) + '">' +
-        (d.image ? '<img src="' + esc(d.image) + '" alt="" loading="lazy">' : '<span class="ph cf-ph tone-' + (i % 8 + 1) + '">' + T.icons[DISH_ICONS[i % 2]] + '<strong>' + esc(d.name) + '</strong><em>Photo à venir</em></span>') + '</button>';
+        (d.image ? '<img src="' + esc(U.thumb(d.image)) + '" alt="" loading="lazy">' : '<span class="ph cf-ph tone-' + (i % 8 + 1) + '">' + T.icons[DISH_ICONS[i % 2]] + '<strong>' + esc(d.name) + '</strong><em>Photo à venir</em></span>') + '</button>';
     }).join('') + '</div>' +
       '<div class="coverflow__caption" aria-live="polite"><h3></h3><p></p></div>' +
       '<div class="coverflow__dots">' + dishes.map(function (d, i) { return '<button type="button" data-i="' + i + '" aria-label="' + esc(d.name) + '"></button>'; }).join('') + '</div>';
@@ -503,7 +503,7 @@
     if (p.tenues) facts.push('Neggafa · <b>' + esc(p.tenues) + ' tenues</b>');
     var soon = p.soon || (!menus.length && !(p.features || []).length);
     return '<article class="pack' + (p.featured ? ' pack--featured' : '') + (soon ? ' pack--soon' : '') + '" data-i="' + i + '">' +
-      (p.image ? '<div class="pack__img"><img src="' + esc(p.image) + '" alt="' + esc(p.name) + '" loading="lazy"></div>' : '') +
+      (p.image ? '<div class="pack__img"><img src="' + esc(U.thumb(p.image)) + '" alt="' + esc(p.name) + '" loading="lazy"></div>' : '') +
       (p.featured && !soon ? '<span class="pack__badge">Le plus demandé</span>' : '') +
       '<span class="pack__num">Pack ' + (i + 1) + '</span>' +
       '<h3 class="pack__name">' + esc(p.name) + '</h3>' +
@@ -605,7 +605,7 @@
 
   var galleryList = [];
   function photoInner(g, i) {
-    if (g.src) return '<img src="' + esc(g.src) + '" alt="' + esc(g.caption) + '" loading="lazy">';
+    if (g.src) return '<img src="' + esc(U.thumb(g.src)) + '" alt="' + esc(g.caption) + '" loading="lazy">';
     return placeholder(g.tone != null ? g.tone : i);
   }
   /* ---------- galerie de l'accueil : « Drift Wall » ----------
@@ -830,7 +830,7 @@
     var bg = occasion.image || (data.media.hero[0] && data.media.hero[0].src) || (data.media.heroVideo ? 'assets/img/salle.jpg' : '');
     if (bg) {
       $('#pageHero').classList.add('page-hero--photo');
-      $('#pageHeroBg').style.backgroundImage = 'url("' + bg + '")';
+      $('#pageHeroBg').style.backgroundImage = 'url("' + U.thumb(bg) + '")';
     }
   }
 
@@ -883,10 +883,13 @@
   // Photo de la salle (fond par défaut du héros, tant que le gérant n'a pas ajouté ses photos)
   function heroImage(box) {
     $('.hero').classList.add('hero--photo', 'hero--still');
-    var still = document.createElement('div');
-    still.className = 'hero__slide is-active';
-    still.style.backgroundImage = 'url("assets/img/salle.jpg")';
-    box.appendChild(still);
+    // la première image de la vidéo est déjà dans le HTML (index.html) : elle s'affiche sans attendre le JavaScript
+    if (!box.querySelector('.hero__slide')) {
+      var still = document.createElement('div');
+      still.className = 'hero__slide is-active';
+      still.style.backgroundImage = 'url("assets/video/hero-mobile-poster.jpg")';
+      box.appendChild(still);
+    }
     heroVideo(box);
   }
 
@@ -898,12 +901,13 @@
     var split = window.innerWidth >= 900;
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var conn = navigator.connection || {};
+    if (!split) $('.hero').classList.remove('hero--split');
     if (split) {
       $('.hero').classList.add('hero--split');
       var first = box.querySelector('.hero__slide');
       if (first) first.style.backgroundImage = 'url("assets/video/hero-mobile-poster.jpg")';
     }
-    if (!(split || (mq && mq.matches)) || reduce || conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '')) return;
+    if (!(split || (mq && mq.matches)) || reduce || conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '')) { if (!(mq && mq.matches)) $('.hero').classList.remove('hero--video'); return; }
     var v = document.createElement('video');
     v.className = 'hero__video';
     v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true;

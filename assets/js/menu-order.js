@@ -33,7 +33,7 @@
             '<div class="mo-dishes">' + (c.dishes || []).map(function (d) {
               var k = key(c, d), n = qty[k] || 0, ph = (d.photos || [])[0];
               return '<div class="mo-dish' + (n ? ' is-on' : '') + '" data-key="' + esc(k) + '">' +
-                '<span class="mo-dish__img">' + (ph ? '<img src="' + esc(ph) + '" alt="" loading="lazy">' : '<span class="ph cf-ph tone-' + (ci % 8 + 1) + '"></span>') + '</span>' +
+                '<span class="mo-dish__img">' + (ph ? '<img src="' + esc(U.thumb(ph)) + '" alt="" loading="lazy">' : '<span class="ph cf-ph tone-' + (ci % 8 + 1) + '"></span>') + '</span>' +
                 '<span class="mo-dish__name">' + esc(d.name) + '</span>' +
                 (n ? '<span class="mo-step"><button type="button" data-dec aria-label="Moins">−</button><output>' + n + '</output><button type="button" data-inc aria-label="Plus">+</button></span>'
                    : '<button type="button" class="mo-add" data-inc>Ajouter</button>') +
