@@ -71,7 +71,7 @@
   measure();
   window.addEventListener('resize', measure);
 
-  var state = { rot: -Math.PI / 2 - (N - 1) * (Math.PI * 2 / N), speed: 0.62 };
+  var state = { rot: -Math.PI / 2 - (N - 1) * (Math.PI * 2 / N), speed: 0.9 };
   var step = Math.PI * 2 / N;
   function draw() {
     var cx = vw / 2, cy = vh / 2;
@@ -91,21 +91,21 @@
   draw();
   gsap.ticker.add(tick);
 
-  /* ---------- préchargement (sans bloquer plus de 3 s) ---------- */
+  /* ---------- préchargement (sans bloquer plus de 1,2 s) ---------- */
   function preload(src) {
     return new Promise(function (res) { var im = new Image(); im.onload = im.onerror = res; im.src = src; });
   }
   var ready = Promise.race([
     Promise.all(pics.map(preload)),
-    new Promise(function (res) { setTimeout(res, 3000); })
+    new Promise(function (res) { setTimeout(res, 1200); })
   ]);
 
   /* ---------- déroulé ---------- */
   var tl = gsap.timeline();
-  tl.to(logo, { opacity: 1, scale: 1, duration: 0.9, ease: 'power2.out' }, 0)
-    .to(cards, { p: 1, o: 1, duration: 1.1, ease: 'power3.out', stagger: 0.07 }, 0.1);
+  tl.to(logo, { opacity: 1, scale: 1, duration: 0.6, ease: 'power2.out' }, 0)
+    .to(cards, { p: 1, o: 1, duration: 0.7, ease: 'power3.out', stagger: 0.035 }, 0.05);
 
-  var minHold = new Promise(function (res) { setTimeout(res, 2600); });
+  var minHold = new Promise(function (res) { setTimeout(res, 1100); });
   var skipped = false;
   Promise.all([ready, minHold]).then(function () { if (!skipped) land(); });
 
@@ -119,9 +119,9 @@
   function land() {
     var t = gsap.timeline({ onComplete: reveal });
     // la rotation ralentit, les autres photos s'écartent
-    t.to(state, { speed: 0, duration: 0.7, ease: 'power2.out' }, 0)
-      .to(logo, { opacity: 0, scale: 0.85, duration: 0.5, ease: 'power2.in' }, 0)
-      .to(cards.slice(0, N - 1), { p: 1.9, o: 0, duration: 0.8, ease: 'power2.in', stagger: { each: 0.03, from: 'end' } }, 0.15)
+    t.to(state, { speed: 0, duration: 0.5, ease: 'power2.out' }, 0)
+      .to(logo, { opacity: 0, scale: 0.85, duration: 0.35, ease: 'power2.in' }, 0)
+      .to(cards.slice(0, N - 1), { p: 1.9, o: 0, duration: 0.55, ease: 'power2.in', stagger: { each: 0.018, from: 'end' } }, 0.08)
       .add(function () {
         // la photo du héros se détache du cercle et s'agrandit jusqu'au fond du héros
         var b = hero.el.getBoundingClientRect();
@@ -133,21 +133,21 @@
           // même fondu que le héros, qui s'installe pendant que la photo s'agrandit (--f : 0 → 1)
           hero.el.style.setProperty('--f', '0');
           hero.el.style.webkitMaskImage = hero.el.style.maskImage = 'linear-gradient(90deg, transparent 0%, rgba(0,0,0,calc(.08 * var(--f) + 1 - var(--f))) calc(10% * var(--f)), rgba(0,0,0,calc(.28 * var(--f) + 1 - var(--f))) calc(22% * var(--f)), rgba(0,0,0,calc(.58 * var(--f) + 1 - var(--f))) calc(36% * var(--f)), rgba(0,0,0,calc(.85 * var(--f) + 1 - var(--f))) calc(50% * var(--f)), #000 calc(62% * var(--f)))';
-          gsap.to(hero.el, { '--f': 1, duration: 1.25, ease: 'power2.inOut' });
+          gsap.to(hero.el, { '--f': 1, duration: 0.95, ease: 'power2.inOut' });
         }
         gsap.timeline()
-          .to(hero.el, { left: dest.left, top: dest.top, width: dest.width, height: dest.height, borderRadius: 0, borderColor: 'rgba(216,191,138,0)', boxShadow: '0 0 0 rgba(0,0,0,0)', duration: 1.25, ease: 'power3.inOut' }, 0)
-          .to(hero.el.firstChild, { opacity: 1, duration: 1.0, ease: 'power1.inOut' }, 0.25)
-          .to(box.querySelector('.intro__bg'), { opacity: 0, duration: 0.6, ease: 'power1.out' }, 0.75);
-      }, 0.45)
-      .to({}, { duration: 0.01 }, 1.62);
+          .to(hero.el, { left: dest.left, top: dest.top, width: dest.width, height: dest.height, borderRadius: 0, borderColor: 'rgba(216,191,138,0)', boxShadow: '0 0 0 rgba(0,0,0,0)', duration: 0.95, ease: 'power3.inOut' }, 0)
+          .to(hero.el.firstChild, { opacity: 1, duration: 0.75, ease: 'power1.inOut' }, 0.2)
+          .to(box.querySelector('.intro__bg'), { opacity: 0, duration: 0.45, ease: 'power1.out' }, 0.55);
+      }, 0.3)
+      .to({}, { duration: 0.01 }, 1.25);
   }
 
   function reveal() {
     root.classList.add('intro-reveal');
     var items = document.querySelectorAll('.hero__inner > *, .hero__scroll, .hero__dots');
-    gsap.fromTo(items, { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.85, ease: 'power2.out', stagger: 0.09, clearProps: 'opacity,transform' });
-    gsap.to(box, { opacity: 0, duration: 0.45, delay: 0.15, ease: 'power1.out', onComplete: finish });
+    gsap.fromTo(items, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power2.out', stagger: 0.06, clearProps: 'opacity,transform' });
+    gsap.to(box, { opacity: 0, duration: 0.3, delay: 0.05, ease: 'power1.out', onComplete: finish });
   }
 
   function finish() {
