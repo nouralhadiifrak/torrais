@@ -2292,6 +2292,8 @@
   function renderThemeToggle() {
     var dark = isDark();
     $('#themeToggle').innerHTML = icon(dark ? 'sun' : 'moon') + (dark ? 'Mode clair' : 'Mode sombre');
+    var top = $('#themeToggleTop');
+    if (top) { top.innerHTML = icon(dark ? 'sun' : 'moon'); top.setAttribute('aria-label', dark ? 'Passer en mode clair' : 'Passer en mode sombre'); top.title = dark ? 'Mode clair' : 'Mode sombre'; }
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', dark ? '#12161d' : '#f3f5f8');
   }

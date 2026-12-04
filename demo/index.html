@@ -7,10 +7,11 @@
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/brand/favicon-32.png">
   <link rel="stylesheet" href="dashboard.css">
-  <meta name="theme-color" content="#f3f5f8">
+  <meta name="theme-color" content="#12161d">
   <script>
-    // Applique le thème choisi avant l'affichage (évite un flash de couleur)
-    try { var t = localStorage.getItem('torrais_theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+    // Thème sombre par défaut ; le choix du visiteur est retenu (appliqué avant l'affichage, sans flash)
+    var t = 'dark'; try { var s = localStorage.getItem('torrais_theme'); if (s === 'light') t = s; } catch (e) {}
+    document.documentElement.setAttribute('data-theme', t);
   </script>
 </head>
 <body>
@@ -56,6 +57,7 @@
         </button>
         <h1 class="topbar__title" id="viewTitle">Tableau de bord</h1>
         <span class="demo-pill" title="Les données affichées sont fictives">Démo · données fictives</span>
+        <button type="button" class="topbar__theme" data-action="toggle-theme" id="themeToggleTop"></button>
       </header>
       <main class="content" id="view"></main>
     </div>
