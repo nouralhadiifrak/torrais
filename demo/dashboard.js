@@ -2862,7 +2862,7 @@
     var top = $('#themeToggleTop');
     if (top) { top.innerHTML = icon(dark ? 'sun' : 'moon'); top.setAttribute('aria-label', dark ? 'Passer en mode clair' : 'Passer en mode sombre'); top.title = dark ? 'Mode clair' : 'Mode sombre'; }
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#12161d' : '#f3f5f8');
+    if (meta) meta.setAttribute('content', dark ? '#100e0b' : '#f6f3ed');
   }
   actions['toggle-theme'] = function () {
     var next = isDark() ? 'light' : 'dark';
