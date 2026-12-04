@@ -9,6 +9,8 @@
   function normalize() {
     if (!data.staff) data.staff = [];
     if (!data.inventory) data.inventory = [];
+    if (!data.suppliers) data.suppliers = [];
+    if (!data.purchases) data.purchases = [];
     data.events.forEach(function (e) {
       ['payments', 'team', 'equipment', 'expenses'].forEach(function (k) { if (!e[k]) e[k] = []; });
     });
@@ -34,7 +36,12 @@
     clientSearch: '',
     teamRole: '',
     teamSearch: '',
-    finYear: NOW.getFullYear()
+    finYear: NOW.getFullYear(),
+    purTab: 'achats',
+    purFilter: 'tous',
+    docFilter: 'tous',
+    repMonth: (NOW.getMonth() + 11) % 12,
+    repYear: NOW.getMonth() === 0 ? NOW.getFullYear() - 1 : NOW.getFullYear()
   };
 
   var ICONS = {
@@ -70,18 +77,25 @@
     { id: 'requests', label: 'Demandes de devis', icon: 'requests' },
     { id: 'calendar', label: 'Calendrier', icon: 'calendar' },
     { id: 'events', label: 'Événements', icon: 'events' },
+    { id: 'docs', label: 'Devis & factures', icon: 'receipt' },
     { id: 'clients', label: 'Clients', icon: 'clients' },
     { group: 'Organisation' },
     { id: 'team', label: 'Équipe', icon: 'team' },
     { id: 'inventory', label: 'Matériel', icon: 'box' },
+    { id: 'purchases', label: 'Achats & fournisseurs', icon: 'cart' },
     { group: 'Gestion' },
     { id: 'finances', label: 'Finances', icon: 'chart' },
+    { id: 'reports', label: 'Rapports', icon: 'report' },
     { id: 'content', label: 'Contenu du site', icon: 'content' }
   ];
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
   ICONS.print = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>';
+  ICONS.cart = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 10.5a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="16.5" cy="19" r="1.4"/></svg>';
+  ICONS.report = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>';
+  ICONS.tasks = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17"/><path d="M11 6h9M11 12h9M11 18h9"/></svg>';
+  ICONS.receipt = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>';
   ICONS.doc = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>';
   function icon(name, cls) { return '<span class="ic' + (cls ? ' ' + cls : '') + '">' + (ICONS[name] || '') + '</span>'; }
   function sum(arr, fn) { return arr.reduce(function (s, x) { return s + (+fn(x) || 0); }, 0); }
@@ -173,7 +187,7 @@
     renderNav();
     var nav = NAV.filter(function (n) { return n.id === state.view; })[0];
     $('#viewTitle').textContent = nav ? nav.label : '';
-    var views = { overview: viewOverview, requests: viewRequests, calendar: viewCalendar, events: viewEvents, clients: viewClients, team: viewTeam, inventory: viewInventory, finances: viewFinances, content: viewContent };
+    var views = { overview: viewOverview, requests: viewRequests, calendar: viewCalendar, events: viewEvents, clients: viewClients, team: viewTeam, inventory: viewInventory, finances: viewFinances, content: viewContent, docs: viewDocs, purchases: viewPurchases, reports: viewReports };
     $('#view').innerHTML = views[state.view]();
     if (state.view === 'requests') renderRequestList();
     if (state.view === 'clients') renderClientList();
@@ -259,6 +273,15 @@
     activeEvents().filter(function (e) { return e.date < TODAY && remaining(e) > 0; }).sort(byDate).forEach(function (e) {
       items.push('<button class="alert" data-action="open-event" data-id="' + e.id + '" data-tab="pay">' + icon('events') + '<span><strong>Solde en retard</strong> — ' + esc(e.clientName) + ' doit encore ' + U.formatDH(remaining(e)) + ' (événement du ' + U.formatDate(e.date, { day: 'numeric', month: 'long' }) + ')</span><em>Voir →</em></button>');
     });
+    activeEvents().filter(function (e) { return e.date >= TODAY && daysBetween(TODAY, e.date) <= 7; }).sort(byDate).forEach(function (e) {
+      var left = checkItems(e).filter(function (x) { return x.stage === 'prep' && !x.done; }).length;
+      if (left) items.push('<button class="alert" data-action="open-event" data-id="' + e.id + '" data-tab="check">' + icon('tasks') + '<span><strong>Préparation à terminer</strong> pour ' + esc(e.clientName) + ' — ' + plural(left, 'tâche') + ' (' + relDays(e.date).toLowerCase() + ')</span><em>Suivi →</em></button>');
+    });
+    var supDue = sum(data.purchases, purDue);
+    if (supDue) {
+      var ns = data.suppliers.filter(function (s) { return supplierDue(s.id) > 0; }).length;
+      items.push('<button class="alert" data-action="goto" data-view="purchases">' + icon('cart') + '<span><strong>Fournisseurs à payer</strong> — ' + U.formatDH(supDue) + ' chez ' + plural(ns, 'fournisseur') + '</span><em>Voir →</em></button>');
+    }
     var owed = sum(data.staff, function (s) { return staffOwed(s.id); });
     if (owed) {
       var n = data.staff.filter(function (s) { return staffOwed(s.id) > 0; }).length;
@@ -609,7 +632,21 @@
   function itemById(id) { return data.inventory.filter(function (i) { return i.id === id; })[0]; }
   function staffCost(e) { return sum(e.team || [], function (t) { return t.pay; }); }
   function expenseCost(e) { return sum(e.expenses || [], function (x) { return x.amount; }); }
-  function cost(e) { return staffCost(e) + expenseCost(e); }
+  function purchasesOf(e) { return e && e.id ? data.purchases.filter(function (p) { return p.eventId === e.id; }) : []; }
+  function purchaseCost(e) { return sum(purchasesOf(e), function (p) { return p.amount; }); }
+  function cost(e) { return staffCost(e) + expenseCost(e) + purchaseCost(e); }
+  // Répartition des coûts par poste (nourriture, équipe, transport, matériel…)
+  function costParts(list, general) {
+    var m = {};
+    function add(k, v) { if (+v) m[k] = (m[k] || 0) + (+v); }
+    list.forEach(function (e) {
+      add('Équipe', staffCost(e));
+      (e.expenses || []).forEach(function (x) { add(x.category || 'Autre', x.amount); });
+      purchasesOf(e).forEach(function (p) { add(p.category || 'Autre', p.amount); });
+    });
+    (general || []).forEach(function (p) { add(p.category === 'Transport' ? 'Transport' : 'Frais généraux', p.amount); });
+    return Object.keys(m).map(function (k) { return { label: k, amount: m[k] }; }).sort(function (a, b) { return b.amount - a.amount; });
+  }
   function profit(e) { return (+e.total || 0) - cost(e); }
   function marginPct(total, c) { return total ? Math.round((total - c) / total * 100) : 0; }
   // Événements (autres que exceptId) où cette personne travaille déjà ce jour-là
@@ -682,14 +719,14 @@
     var team = (e.team || []).length;
     return '<li><button class="row" data-action="open-event" data-id="' + e.id + '">' + dateBlock(e.date) +
       '<div class="row__main"><strong>' + esc(e.clientName) + '</strong><span>' + esc(e.eventType) + ' · ' + esc(e.package || 'Sur mesure') + ' · ' + esc(e.guests) + ' invités</span>' +
-      '<span class="row__rel">' + icon('pin', 'ic--xs') + ' ' + esc(e.venue || '—') + ' · ' + (team ? plural(team, 'personne') + ' dans l\'équipe' : 'Équipe à affecter') + '</span></div>' +
+      '<span class="row__rel">' + icon('pin', 'ic--xs') + ' ' + esc(e.venue || '—') + ' · ' + (team ? plural(team, 'personne') + ' dans l\'équipe' : 'Équipe à affecter') + (e.date >= TODAY ? ' · Préparation ' + checkProgress(e).pct + ' %' : '') + '</span></div>' +
       '<div class="row__money"><div class="row__amounts"><span>' + U.formatDH(paid(e)) + '</span><small>/ ' + U.formatDH(e.total) + '</small></div>' + progress(e) +
       (remaining(e) ? '<small class="due">Reste ' + U.formatDH(remaining(e)) + '</small>' : '<small class="ok">Payé en totalité</small>') + '</div></button></li>';
   }
 
   var draft = null;
   var evTab = 'details';
-  var EV_TABS = [['details', 'Détails'], ['menu', 'Menu'], ['team', 'Équipe'], ['equip', 'Matériel'], ['costs', 'Dépenses'], ['pay', 'Paiements'], ['quote', 'Devis']];
+  var EV_TABS = [['details', 'Détails'], ['menu', 'Menu'], ['team', 'Équipe'], ['equip', 'Matériel'], ['check', 'Suivi'], ['costs', 'Dépenses'], ['pay', 'Paiements'], ['quote', 'Devis &amp; facture']];
 
   function openEventForm(id, prefill, tab) {
     var existing = id && data.events.filter(function (e) { return e.id === id; })[0];
@@ -706,6 +743,10 @@
       if (draft.menuList.map(dishKey).indexOf(dishKey(m.name)) === -1) draft.menuList.push(m.name);
       draft.menuDetails[dishKey(m.name)] = { qty: m.qty || '', kg: m.kg || '', model: m.model || '', shape: m.shape || '' };
     });
+    if (draft.checksAll) { draft.checks = {}; CHECK_TPL.forEach(function (t) { if (!t.auto) draft.checks[t.key] = true; }); delete draft.checksAll; }
+    if (!draft.checks) draft.checks = {};
+    if (!draft.extraTasks) draft.extraTasks = [];
+    if (draft.quote && draft.quote.terms == null) draft.quote.terms = DEFAULT_TERMS;
     evTab = tab || 'details';
     var pkgOptions = data.packages.map(function (p) { return p.name; }).concat(['Buffet cocktail', 'Tyafer + décoration', 'Sur mesure']);
     if (draft.package && pkgOptions.indexOf(draft.package) === -1) pkgOptions.push(draft.package);
@@ -741,6 +782,7 @@
         '</div>' +
         '<div class="tabpanel" data-panel="team" id="teamBox"></div>' +
         '<div class="tabpanel" data-panel="equip" id="equipBox"></div>' +
+        '<div class="tabpanel" data-panel="check" id="checkBox"></div>' +
         '<div class="tabpanel" data-panel="costs" id="costsBox"></div>' +
         '<div class="tabpanel" data-panel="pay" id="paymentsBox"></div>' +
         '<div class="tabpanel" data-panel="quote" id="quoteBox"></div>' +
@@ -760,6 +802,7 @@
     renderTeam();
     renderEquip();
     renderCosts();
+    renderChecklist();
     renderPayments();
     renderQuote();
     showEvTab(evTab);
@@ -775,7 +818,7 @@
 
   function showEvTab(tab) {
     evTab = tab;
-    var counts = { menu: draft.menuList.length, team: draft.team.length, equip: draft.equipment.length, costs: draft.expenses.length, pay: draft.payments.length, quote: draft.quote ? draft.quote.lines.length : 0 };
+    var counts = { menu: draft.menuList.length, team: draft.team.length, equip: draft.equipment.length, costs: draft.expenses.length + purchasesOf(draft).length, check: checkProgress(draft).pct + '%', pay: draft.payments.length, quote: draft.quote ? draft.quote.lines.length : 0 };
     $('#evTabs').innerHTML = EV_TABS.map(function (t) {
       return '<button type="button" class="tabs__btn' + (t[0] === tab ? ' is-active' : '') + '" data-action="ev-tab" data-tab="' + t[0] + '">' + t[1] +
         (counts[t[0]] ? '<b>' + counts[t[0]] + '</b>' : '') + '</button>';
@@ -789,6 +832,7 @@
       if (left < bar.scrollLeft) bar.scrollLeft = left;
       else if (right > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = right - bar.clientWidth;
     }
+    if (tab === 'check') renderChecklist();
     renderProfit();
   }
 
@@ -949,8 +993,19 @@
 
   /* ----- onglet Dépenses ----- */
   function renderCosts() {
-    var html = '<p class="hint">Ce que cet événement vous coûte. La paie de l\'équipe est comptée automatiquement.</p><ul class="lines">';
+    var parts = costParts([draft]);
+    var price = draftTotal();
+    var html = '<p class="hint">Ce que cet événement vous coûte. La paie de l\'équipe et les achats fournisseurs liés à l\'événement sont comptés automatiquement.</p>' +
+      (parts.length ? '<div class="cost-split">' + parts.map(function (p) {
+        return '<div><small>' + esc(p.label) + '</small><strong>' + U.formatDH(p.amount) + '</strong><span>' + (price ? Math.round(p.amount / price * 100) + ' % du prix' : '') + '</span></div>';
+      }).join('') + '</div>' : '') + '<ul class="lines">';
     html += '<li class="line line--auto"><div class="line__main"><strong>Équipe</strong><span>' + (draft.team.length ? plural(draft.team.length, 'personne') : 'Personne affecté') + ' · calculé depuis l\'onglet Équipe</span></div><strong class="line__amount">' + U.formatDH(staffCost(draft)) + '</strong></li>';
+    html += purchasesOf(draft).map(function (p) {
+      var s = supplierById(p.supplierId);
+      var due = purDue(p);
+      return '<li class="line line--auto"><div class="line__main"><strong>' + esc(p.label) + '</strong><span>Achat · ' + esc(s ? s.name : 'Fournisseur') + ' · ' + esc(p.category) +
+        (due ? ' · <b class="due">reste ' + U.formatDH(due) + ' à payer</b>' : ' · payé') + '</span></div><strong class="line__amount">' + U.formatDH(p.amount) + '</strong></li>';
+    }).join('');
     html += draft.expenses.map(function (x) {
       return '<li class="line"><div class="line__main"><strong>' + esc(x.label) + '</strong><span>' + esc(x.category) + (x.date ? ' · ' + U.formatDate(x.date, { day: 'numeric', month: 'short' }) : '') + '</span></div>' +
         '<strong class="line__amount">' + U.formatDH(x.amount) + '</strong>' +
@@ -1078,7 +1133,7 @@
         '<button type="button" class="btn btn--light" data-action="q-print" data-mode="devis">' + icon('print') + ' Imprimer le devis</button>' +
         '<button type="button" class="btn btn--light" data-action="q-print" data-mode="contrat">' + icon('doc') + ' Imprimer en contrat</button>' +
       '</div>' +
-      '<p class="hint">L\'impression ouvre une page prête à imprimer ou à enregistrer en PDF (choisissez « Enregistrer au format PDF »).</p>';
+      '<p class="hint">L\'impression ouvre une page prête à imprimer ou à enregistrer en PDF (choisissez « Enregistrer au format PDF »).</p>' + invoiceBlock();
     renderQuoteTotals();
   }
   function renderQuoteTotals() {
@@ -1095,7 +1150,7 @@
       (+q.deposit ? '<div><span>Acompte ' + q.deposit + ' %</span><strong>' + U.formatDH(t.deposit) + '</strong></div>' : '') +
       (t.ttc !== price ? '<p class="quote-totals__warn">Le prix de l\'événement est de ' + U.formatDH(price) + '.<button type="button" class="link" data-action="q-sync">Utiliser ' + U.formatDH(t.ttc) + ' comme prix</button></p>' : '<p class="quote-totals__ok">Identique au prix de l\'événement.</p>');
     var tab = $('#evTabs [data-tab="quote"]');
-    if (tab) tab.innerHTML = 'Devis<b>' + q.lines.length + '</b>';
+    if (tab) tab.innerHTML = 'Devis &amp; facture<b>' + q.lines.length + '</b>';
   }
 
   /* chiffres en lettres (pour le contrat) */
@@ -1169,13 +1224,15 @@
   function quoteDocument(mode) {
     var q = draft.quote, c = quoteContext(), t = quoteTotals(q), st = data.settings;
     var contract = mode === 'contrat';
+    var invoice = mode === 'facture';
+    var inv = draft.invoice || { number: '—', date: TODAY };
     var logo = new URL('../assets/img/brand/logo.webp', window.location.href).href;
     var paid = sum(draft.payments, function (x) { return x.amount; });
     var until = U.iso(new Date(U.parseISO(q.date).getTime() + (+q.validity || 30) * 86400000));
     var terms = String(q.terms || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
     var legal = [st.ice ? 'ICE ' + st.ice : '', st.rc ? 'RC ' + st.rc : '', st.idf ? 'IF ' + st.idf : '', st.patente ? 'Patente ' + st.patente : ''].filter(Boolean).join(' · ');
-    var menu = q.showMenu ? menuItemsOf(draft) : [];
-    var equip = q.showEquip ? draft.equipment.filter(function (x) { return +x.qty > 0 && itemById(x.itemId); }) : [];
+    var menu = q.showMenu && !invoice ? menuItemsOf(draft) : [];
+    var equip = q.showEquip && !invoice ? draft.equipment.filter(function (x) { return +x.qty > 0 && itemById(x.itemId); }) : [];
     var h = function (x) { return esc(x == null ? '' : String(x)); };
     var info = [['Client', c.client], ['Téléphone', U.formatPhone(c.phone)], q.clientId ? ['CIN', q.clientId] : null, q.clientAddress ? ['Adresse', q.clientAddress] : null].filter(Boolean);
     var evInfo = [['Événement', c.type], ['Date', c.date ? weekdayDate(c.date) : 'À définir'], ['Lieu', c.venue || 'À définir'], ['Invités', c.guests || '—'],
@@ -1185,8 +1242,8 @@
     var body = '<header class="top"><img src="' + logo + '" alt="' + h(st.businessName || 'TORRAIS EVENT') + '">' +
       '<div class="biz"><strong>' + h(st.businessName || 'TORRAIS EVENT') + '</strong><span>Traiteur · Tyafer · Buffet · Décoration</span>' +
       '<span>' + h(st.address || st.city || '') + '</span><span>Tél. ' + h(U.formatPhone(st.phone)) + (st.email ? ' · ' + h(st.email) : '') + '</span>' + (legal ? '<span>' + h(legal) + '</span>' : '') + '</div>' +
-      '<div class="doc"><h1>' + (contract ? 'Contrat de prestation' : 'Devis') + '</h1><span>N° ' + h(q.number) + '</span><span>Du ' + h(U.formatDate(q.date)) + '</span>' +
-      (contract ? '' : '<span>Valable jusqu\'au ' + h(U.formatDate(until)) + '</span>') + '</div></header>';
+      '<div class="doc"><h1>' + (contract ? 'Contrat de prestation' : invoice ? 'Facture' : 'Devis') + '</h1><span>N° ' + h(invoice ? inv.number : q.number) + '</span><span>Du ' + h(U.formatDate(invoice ? inv.date : q.date)) + '</span>' +
+      (contract ? '' : invoice ? '<span>Réf. devis ' + h(q.number) + '</span>' : '<span>Valable jusqu\'au ' + h(U.formatDate(until)) + '</span>') + '</div></header>';
 
     if (contract) {
       body += '<p class="parties"><strong>Entre les soussignés :</strong><br>' + h(st.businessName || 'TORRAIS EVENT') + ', représenté par ' + h(st.owner || 'son gérant') + ', ci-après « le Traiteur »,<br>' +
@@ -1200,15 +1257,22 @@
         return '<tr><td><strong>' + h(l.label) + '</strong>' + (l.detail ? '<small>' + h(l.detail) + '</small>' : '') + '</td><td class="r">' + h(l.qty) + '</td><td>' + h(l.unit) + '</td><td class="r">' + h(U.formatDH(l.price)) + '</td><td class="r">' + h(U.formatDH((+l.qty || 0) * (+l.price || 0))) + '</td></tr>';
       }).join('') + '</tbody></table>';
 
-    body += '<section class="sum"><div class="words">Arrêté' + (contract ? ' le présent contrat' : ' le présent devis') + ' à la somme de <strong>' + h(numberWords(t.ttc)) + ' dirhams</strong>' + (+q.vat ? ' TTC' : '') + '.</div><div class="tot">' +
+    body += '<section class="sum"><div class="words">' + (invoice ? 'Arrêtée la présente facture' : 'Arrêté' + (contract ? ' le présent contrat' : ' le présent devis')) + ' à la somme de <strong>' + h(numberWords(t.ttc)) + ' dirhams</strong>' + (+q.vat ? ' TTC' : '') + '.</div><div class="tot">' +
       '<div><span>Sous-total</span><strong>' + h(U.formatDH(t.sub)) + '</strong></div>' +
       (+q.discount ? '<div><span>Remise</span><strong>− ' + h(U.formatDH(q.discount)) + '</strong></div>' : '') +
       (+q.vat ? '<div><span>Total HT</span><strong>' + h(U.formatDH(t.ht)) + '</strong></div><div><span>TVA ' + h(q.vat) + ' %</span><strong>' + h(U.formatDH(t.vat)) + '</strong></div>' : '') +
       '<div class="big"><span>Total' + (+q.vat ? ' TTC' : '') + '</span><strong>' + h(U.formatDH(t.ttc)) + '</strong></div>' +
-      (+q.deposit ? '<div><span>Acompte à la signature (' + h(q.deposit) + ' %)</span><strong>' + h(U.formatDH(t.deposit)) + '</strong></div>' : '') +
-      (paid ? '<div><span>Déjà versé</span><strong>' + h(U.formatDH(paid)) + '</strong></div><div><span>Reste à payer</span><strong>' + h(U.formatDH(Math.max(0, t.ttc - paid))) + '</strong></div>' : '') +
+      (+q.deposit && !invoice ? '<div><span>Acompte à la signature (' + h(q.deposit) + ' %)</span><strong>' + h(U.formatDH(t.deposit)) + '</strong></div>' : '') +
+      (paid || invoice ? '<div><span>Déjà versé</span><strong>' + h(U.formatDH(paid)) + '</strong></div><div><span>Reste à payer</span><strong>' + h(U.formatDH(Math.max(0, t.ttc - paid))) + '</strong></div>' : '') +
       '</div></section>';
 
+    if (invoice) {
+      var dueInv = Math.max(0, t.ttc - paid);
+      body += '<h2 class="sec">Règlements reçus</h2>' + (draft.payments.length ? '<table class="menu"><thead><tr><th>Date</th><th>Nature</th><th class="r">Montant</th></tr></thead><tbody>' +
+        draft.payments.slice().sort(byDate).map(function (x) { return '<tr><td>' + h(U.formatDate(x.date)) + '</td><td>' + h(x.note || 'Paiement') + '</td><td class="r">' + h(U.formatDH(x.amount)) + '</td></tr>'; }).join('') +
+        '</tbody></table>' : '<p class="note">Aucun règlement reçu à ce jour.</p>') +
+        '<div class="paystate ' + (dueInv ? 'is-due' : 'is-paid') + '">' + (dueInv ? 'Reste à payer : <strong>' + h(U.formatDH(dueInv)) + '</strong>' + (c.date && c.date < TODAY ? ' — échéance dépassée, merci de régler dès que possible.' : ' — à régler au plus tard le jour de l\'événement.') : '<span class="stamp">Payée</span><strong>Facture acquittée</strong> — merci pour votre confiance.') + '</div>';
+    }
     var art = 2;
     if (menu.length) {
       body += (contract ? '<h3 class="art">Article ' + (art++) + ' — Menu</h3>' : '<h2 class="sec">Menu</h2>') +
@@ -1228,6 +1292,9 @@
       body += '<p class="place">Fait à ' + h(st.city || 'Casablanca') + ', le ' + h(U.formatDate(TODAY)) + ', en deux exemplaires.</p>' +
         '<section class="sign"><div><strong>Le Traiteur</strong><span>' + h(st.owner || '') + ' — ' + h(st.businessName || '') + '</span><em>Signature et cachet</em></div>' +
         '<div><strong>Le Client</strong><span>' + h(c.client) + '</span><em>Signature précédée de « Lu et approuvé »</em></div></section>';
+    } else if (invoice) {
+      body += '<p class="note">Règlement en espèces, par virement ou par chèque à l\'ordre de ' + h(st.businessName || 'TORRAIS EVENT') + '.</p>' +
+        '<section class="sign"><div><strong>' + h(st.businessName || 'TORRAIS EVENT') + '</strong><span>' + h(st.owner || '') + '</span><em>Cachet et signature</em></div><div class="blank"></div></section>';
     } else {
       if (terms.length) body += '<h2 class="sec">Conditions</h2><ol class="terms">' + terms.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ol>';
       body += '<section class="sign"><div><strong>' + h(st.businessName || 'TORRAIS EVENT') + '</strong><em>Signature et cachet</em></div><div><strong>Bon pour accord — le Client</strong><em>Date et signature</em></div></section>';
@@ -1251,12 +1318,14 @@
       '.art{font-size:10pt;margin:12px 0 2px;color:#16130f}.art+p,.parties+p{margin:0 0 4px}.note{font-size:9pt}.terms{padding-left:18px;font-size:9pt;color:#4a423b}.terms li{margin:3px 0}' +
       '.place{margin-top:14px}.sign{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:18px;break-inside:avoid}.sign div{border:1px solid #e3d8c4;border-radius:8px;padding:10px 12px;height:110px;display:flex;flex-direction:column}' +
       '.sign span{font-size:8.6pt;color:#7a6f63}.sign em{margin-top:auto;font-size:8pt;color:#9a8f82}.foot{margin-top:18px;text-align:center;font-size:8pt;color:#9a8f82;border-top:1px solid #eadfcb;padding-top:8px}' +
+      '.paystate{margin:12px 0;padding:10px 12px;border-radius:8px;font-size:9.5pt;overflow:hidden}.paystate.is-due{background:#fbf1e3;color:#6d4f1a}.paystate.is-paid{background:#e9f5ee;color:#2e5d40}' +
+      '.stamp{float:right;border:3px solid #2e7d4f;color:#2e7d4f;font:700 15pt Georgia,serif;letter-spacing:.2em;text-transform:uppercase;padding:2px 14px;border-radius:6px;transform:rotate(-7deg)}.sign .blank{border:0}' +
       '@media print{.bar{display:none}.page{padding:0}}@media (max-width:640px){.top,.two,.sum,.sign{grid-template-columns:1fr}.doc{text-align:left}.equip{columns:1}.page{padding:12px}}';
     return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
-      h((contract ? 'Contrat ' : 'Devis ') + q.number + ' — ' + c.client) + '</title><style>' + css + '</style></head><body>' +
-      '<div class="bar"><button onclick="window.print()">Imprimer / PDF</button><button onclick="window.close()">Fermer</button></div>' +
+      h((contract ? 'Contrat ' + q.number : invoice ? 'Facture ' + inv.number : 'Devis ' + q.number) + ' — ' + c.client) + '</title><style>' + css + '</style></head><body>' +
+      '<div class="bar"><button type="button" data-print>Imprimer / PDF</button><button type="button" data-close>Fermer</button></div>' +
       '<main class="page">' + body + '</main>' +
-      '<script>window.addEventListener("load",function(){setTimeout(function(){window.print()},300)});<\/script></body></html>';
+      '</body></html>';
   }
 
   function saveEvent() {
@@ -1485,11 +1554,7 @@
       return { label: m, count: list.length, revenue: sum(list, function (e) { return e.total; }), cost: sum(list, cost), past: past };
     });
     var maxRev = Math.max.apply(null, months.map(function (m) { return m.revenue; }).concat([1]));
-    var cats = T.EXPENSE_CATEGORIES.map(function (c) {
-      return { label: c, amount: sum(done, function (e) { return sum((e.expenses || []).filter(function (x) { return x.category === c; }), function (x) { return x.amount; }); }) };
-    });
-    cats.unshift({ label: 'Équipe', amount: sum(done, staffCost) });
-    cats = cats.filter(function (c) { return c.amount; }).sort(function (a, b) { return b.amount - a.amount; });
+    var cats = costParts(done);
     var maxCat = Math.max.apply(null, cats.map(function (c) { return c.amount; }).concat([1]));
 
     return '<div class="cal-toolbar"><div class="cal-nav"><button class="icon-btn" data-action="fin-prev" aria-label="Année précédente">' + ICONS.chevL + '</button><h2>' + y + '</h2>' +
@@ -1533,6 +1598,421 @@
   /* =========================================================
      CLIENTS
      ========================================================= */
+  /* =========================================================
+     SUIVI DE L'ÉVÉNEMENT : préparation → livraison → installation → fin
+     ========================================================= */
+  var STAGES = [['prep', 'Préparation'], ['liv', 'Livraison'], ['ins', 'Installation'], ['fin', 'Fin de l\'événement']];
+  var CHECK_TPL = [
+    { key: 'prep_menu', stage: 'prep', label: 'Menu validé avec le client' },
+    { key: 'prep_courses', stage: 'prep', label: 'Courses commandées aux fournisseurs' },
+    { key: 'prep_team', stage: 'prep', label: 'Équipe confirmée (horaires envoyés)' },
+    { key: 'prep_equip', stage: 'prep', label: 'Matériel vérifié et réservé' },
+    { key: 'liv_cuisine', stage: 'liv', label: 'Plats préparés et emballés' },
+    { key: 'liv_load', stage: 'liv', label: 'Camion chargé : matériel, vaisselle, linge' },
+    { key: 'liv_go', stage: 'liv', label: 'Départ vers le lieu' },
+    { key: 'ins_tables', stage: 'ins', label: 'Tables, chaises et nappage installés' },
+    { key: 'ins_deco', stage: 'ins', label: 'Décoration et tyafer en place' },
+    { key: 'ins_buffet', stage: 'ins', label: 'Buffet et service prêts' },
+    { key: 'fin_service', stage: 'fin', label: 'Service terminé' },
+    { key: 'fin_store', stage: 'fin', label: 'Matériel rangé et compté (casse notée)' },
+    { key: 'fin_solde', stage: 'fin', label: 'Solde encaissé', auto: 'solde' },
+    { key: 'fin_team', stage: 'fin', label: 'Équipe payée', auto: 'team' }
+  ];
+  var STAGE_IDX = { prep: 0, liv: 1, ins: 2, fin: 3 };
+  function checkItems(e) {
+    var total = e === draft ? draftTotal() : +e.total || 0;
+    var items = CHECK_TPL.map(function (t) {
+      var done;
+      if (t.auto === 'solde') done = total > 0 && paid(e) >= total;
+      else if (t.auto === 'team') done = (e.team || []).length > 0 && e.team.every(function (x) { return x.paid; });
+      else done = !!(e.checksAll || (e.checks || {})[t.key]);
+      return { key: t.key, stage: t.stage, label: t.label, auto: !!t.auto, done: done };
+    }).concat((e.extraTasks || []).map(function (x) { return { key: x.id, stage: x.stage, label: x.label, done: !!x.done, extra: true }; }));
+    return items.map(function (x, i) { x.i = i; return x; }).sort(function (a, b) { return (STAGE_IDX[a.stage] - STAGE_IDX[b.stage]) || (a.i - b.i); });
+  }
+  function checkProgress(e) {
+    var items = checkItems(e);
+    var done = items.filter(function (x) { return x.done; }).length;
+    var next = items.filter(function (x) { return !x.done; })[0];
+    return { done: done, total: items.length, left: items.length - done, pct: items.length ? Math.round(done / items.length * 100) : 0, stage: next ? STAGES[STAGE_IDX[next.stage]][1] : 'Terminé' };
+  }
+  function renderChecklist() {
+    var box = $('#checkBox');
+    if (!box || !draft) return;
+    var items = checkItems(draft);
+    var pr = checkProgress(draft);
+    var html = '<p class="hint">Cochez chaque étape, de la préparation jusqu\'à la fin de l\'événement. « Solde encaissé » et « Équipe payée » se cochent tout seuls avec les paiements.</p>' +
+      '<div class="check-head"><div><small>Avancement</small><strong>' + pr.pct + ' %</strong></div><div><small>Étape en cours</small><strong>' + esc(pr.stage) + '</strong></div><div><small>Reste</small><strong>' + (pr.left ? plural(pr.left, 'tâche') : 'Rien') + '</strong></div></div>' +
+      '<div class="progress progress--lg"><span style="width:' + pr.pct + '%"></span></div>';
+    STAGES.forEach(function (s, si) {
+      var list = items.filter(function (x) { return x.stage === s[0]; });
+      var d = list.filter(function (x) { return x.done; }).length;
+      html += '<h4 class="sub check-stage"><span class="check-stage__n' + (list.length && d === list.length ? ' is-done' : '') + '">' + (list.length && d === list.length ? '✓' : si + 1) + '</span>' + esc(s[1]) + '<b>' + d + ' / ' + list.length + '</b></h4>' +
+        '<ul class="lines checklist">' + list.map(function (x) {
+          return '<li class="line' + (x.done ? ' is-done' : '') + '"><label class="check"><input type="checkbox" data-check="' + esc(x.key) + '"' + (x.extra ? ' data-extra="1"' : '') + (x.done ? ' checked' : '') + (x.auto ? ' disabled' : '') + '><span>' + esc(x.label) + '</span></label>' +
+            (x.auto ? '<span class="badge badge--muted">auto</span>' : '') +
+            (x.extra ? '<button type="button" class="icon-btn icon-btn--sm" data-action="ev-del-task" data-id="' + esc(x.key) + '" aria-label="Supprimer la tâche">' + ICONS.close + '</button>' : '') + '</li>';
+        }).join('') + '</ul>';
+    });
+    html += '<div class="add-row add-row--task"><input id="taskLabel" placeholder="Autre tâche (ex. récupérer les clés de la salle)" aria-label="Nouvelle tâche">' +
+      '<select id="taskStage" aria-label="Étape">' + STAGES.map(function (s) { return '<option value="' + s[0] + '">' + esc(s[1]) + '</option>'; }).join('') + '</select>' +
+      '<button type="button" class="btn btn--light btn--sm" data-action="ev-add-task">' + icon('plus') + ' Ajouter</button></div>';
+    box.innerHTML = html;
+    var tab = $('#evTabs [data-tab="check"]');
+    if (tab) tab.innerHTML = 'Suivi<b>' + pr.pct + '%</b>';
+  }
+
+  /* =========================================================
+     FACTURES ET IMPRESSION
+     ========================================================= */
+  function invoiceNumber() {
+    data.invoiceSeq = (data.invoiceSeq || 0) + 1;
+    return 'F-' + NOW.getFullYear() + '-' + String(data.invoiceSeq).padStart(3, '0');
+  }
+  function invoiceBlock() {
+    var inv = draft.invoice;
+    if (!inv) {
+      return '<h4 class="sub">Facture</h4><div class="quote-empty">' + icon('receipt') + '<div><strong>Éditez la facture en un clic</strong>' +
+        '<p>Elle reprend les lignes du devis, les acomptes déjà reçus et le reste à payer. Le numéro est attribué automatiquement.</p>' +
+        '<button type="button" class="btn btn--primary btn--sm" data-action="q-invoice">Créer la facture</button></div></div>';
+    }
+    var due = Math.max(0, quoteTotals(draft.quote).ttc - sum(draft.payments, function (x) { return x.amount; }));
+    return '<h4 class="sub">Facture</h4><div class="invoice-box"><div class="invoice-box__id">' + icon('receipt') + '<div><small>Facture n°</small><strong>' + esc(inv.number) + '</strong><span>du ' + U.formatDate(inv.date) + '</span></div></div>' +
+      (due ? '<span class="badge badge--devis">Reste ' + U.formatDH(due) + '</span>' : '<span class="badge badge--paid">Payée</span>') +
+      '<div class="quote-actions"><button type="button" class="btn btn--primary" data-action="q-print" data-mode="facture">' + icon('print') + ' Imprimer la facture (PDF)</button>' +
+      '<button type="button" class="btn btn--wa" data-action="q-invoice-wa">' + icon('whatsapp') + ' Envoyer par WhatsApp</button></div></div>';
+  }
+  function invoiceWhatsappText() {
+    var c = quoteContext(), st = data.settings, inv = draft.invoice;
+    var t = quoteTotals(draft.quote).ttc;
+    var p = sum(draft.payments, function (x) { return x.amount; });
+    var out = ['Bonjour ' + c.client + ',', '', 'Voici votre facture n° ' + inv.number + ' — ' + (st.businessName || 'TORRAIS EVENT'), c.type + (c.date ? ' du ' + U.formatDate(c.date) : ''), '',
+      'Total : ' + U.formatDH(t), 'Déjà réglé : ' + U.formatDH(p)];
+    out.push(t - p > 0 ? '*Reste à payer : ' + U.formatDH(t - p) + '*' : '*Facture réglée en totalité. Merci !*');
+    out.push('', 'Merci pour votre confiance — ' + (st.owner || '') + ', ' + (st.businessName || 'TORRAIS EVENT') + ' · ' + U.formatPhone(st.phone));
+    return out.join('\n');
+  }
+  // Ouvre un document prêt à imprimer ou à enregistrer en PDF
+  function openPrint(html) {
+    var w = window.open('', '_blank');
+    if (!w) { toast('Autorisez les fenêtres pop-up pour imprimer.', true); return; }
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+    var p = w.document.querySelector('[data-print]');
+    var c = w.document.querySelector('[data-close]');
+    if (p) p.addEventListener('click', function () { w.print(); });
+    if (c) c.addEventListener('click', function () { w.close(); });
+  }
+
+  /* =========================================================
+     DEVIS ET FACTURES
+     ========================================================= */
+  function viewDocs() {
+    var y = TODAY.slice(0, 4);
+    var all = activeEvents().filter(function (e) { return e.quote || e.invoice || e.date < TODAY; });
+    var quotesY = all.filter(function (e) { return e.quote && String(e.quote.date || '').slice(0, 4) === y; }).length;
+    var invs = all.filter(function (e) { return e.invoice; });
+    var unpaid = invs.filter(function (e) { return remaining(e) > 0; });
+    var toBill = all.filter(function (e) { return e.date < TODAY && !e.invoice; });
+    var filters = [['tous', 'Tous'], ['devis', 'Devis'], ['factures', 'Factures'], ['impayees', 'Factures impayées'], ['afacturer', 'À facturer']];
+    var list = all.filter(function (e) {
+      if (state.docFilter === 'devis') return e.quote && !e.invoice;
+      if (state.docFilter === 'factures') return !!e.invoice;
+      if (state.docFilter === 'impayees') return e.invoice && remaining(e) > 0;
+      if (state.docFilter === 'afacturer') return e.date < TODAY && !e.invoice;
+      return true;
+    }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    return '<div class="kpis">' +
+        '<div class="kpi kpi--static"><span class="kpi__label">Devis ' + y + '</span><strong class="kpi__value">' + quotesY + '</strong><span class="kpi__sub">Numérotés automatiquement</span></div>' +
+        '<div class="kpi kpi--static"><span class="kpi__label">Factures émises</span><strong class="kpi__value">' + invs.length + '</strong><span class="kpi__sub">' + U.formatDH(sum(invs, function (e) { return e.total; })) + ' facturés</span></div>' +
+        '<div class="kpi kpi--static' + (unpaid.length ? ' kpi--alert' : '') + '"><span class="kpi__label">Factures impayées</span><strong class="kpi__value">' + U.formatDH(sum(unpaid, remaining)) + '</strong><span class="kpi__sub">' + plural(unpaid.length, 'facture') + '</span></div>' +
+        '<div class="kpi kpi--static"><span class="kpi__label">À facturer</span><strong class="kpi__value">' + toBill.length + '</strong><span class="kpi__sub">Événements passés sans facture</span></div>' +
+      '</div>' +
+      '<div class="toolbar"><div class="chips">' + filters.map(function (f) {
+        return '<button class="chip' + (state.docFilter === f[0] ? ' is-active' : '') + '" data-action="doc-filter" data-filter="' + f[0] + '">' + f[1] + '</button>';
+      }).join('') + '</div><p class="muted">Ouvrez une ligne pour imprimer le devis, le contrat ou la facture en PDF.</p></div>' +
+      '<section class="card card--flush"><ul class="rows rows--big">' + (list.length ? list.map(docRow).join('') : '<li>' + empty('Aucun document.') + '</li>') + '</ul></section>';
+  }
+  function docRow(e) {
+    var due = remaining(e);
+    var badge = e.invoice ? (due ? '<span class="badge badge--devis">Reste ' + U.formatDH(due) + '</span>' : '<span class="badge badge--paid">Facture payée</span>')
+      : e.date < TODAY ? '<span class="badge badge--refuse">À facturer</span>' : '<span class="badge badge--contacte">Devis</span>';
+    var refs = [e.quote ? 'Devis ' + e.quote.number : '', e.invoice ? 'Facture ' + e.invoice.number : ''].filter(Boolean).join(' · ') || 'Pas encore de devis';
+    return '<li><button class="row" data-action="open-event" data-id="' + e.id + '" data-tab="quote">' + dateBlock(e.date) +
+      '<div class="row__main"><strong>' + esc(e.clientName) + '</strong><span>' + esc(refs) + '</span><span class="row__rel">' + esc(e.eventType) + ' · ' + esc(e.guests) + ' invités</span></div>' +
+      '<div class="row__side"><span class="amount">' + U.formatDH(e.total) + '</span>' + badge + '</div></button></li>';
+  }
+
+  /* =========================================================
+     ACHATS ET FOURNISSEURS
+     ========================================================= */
+  var SUP_CATS = ['Viandes et volailles', 'Poissons', 'Fruits et légumes', 'Épicerie', 'Pâtisseries', 'Fleurs et décoration', 'Gaz', 'Emballages et jetables', 'Produits d\'entretien', 'Location de matériel', 'Entretien du camion', 'Autre'];
+  function amt(p) { return +p.amount || 0; }
+  function supplierById(id) { return data.suppliers.filter(function (s) { return s.id === id; })[0]; }
+  function eventById(id) { return data.events.filter(function (e) { return e.id === id; })[0]; }
+  function findPurchase(id) { return data.purchases.filter(function (x) { return x.id === id; })[0]; }
+  function purPaid(p) { return sum(p.payments || [], function (x) { return x.amount; }); }
+  function purDue(p) { return Math.max(0, amt(p) - purPaid(p)); }
+  function supplierPurchases(id) { return data.purchases.filter(function (p) { return p.supplierId === id; }); }
+  function supplierDue(id) { return sum(supplierPurchases(id), purDue); }
+  function byDateDesc(a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; }
+
+  function viewPurchases() {
+    var ym = TODAY.slice(0, 7), y = TODAY.slice(0, 4);
+    var month = data.purchases.filter(function (p) { return p.date.slice(0, 7) === ym; });
+    var year = data.purchases.filter(function (p) { return p.date.slice(0, 4) === y; });
+    var due = sum(data.purchases, purDue);
+    var nDue = data.suppliers.filter(function (s) { return supplierDue(s.id) > 0; }).length;
+    var html = '<div class="kpis">' +
+        '<div class="kpi kpi--static"><span class="kpi__label">Achats ce mois-ci</span><strong class="kpi__value">' + U.formatDH(sum(month, amt)) + '</strong><span class="kpi__sub">' + plural(month.length, 'achat') + ' en ' + MONTHS[NOW.getMonth()].toLowerCase() + '</span></div>' +
+        '<div class="kpi kpi--static"><span class="kpi__label">Achats ' + y + '</span><strong class="kpi__value">' + U.formatDH(sum(year, amt)) + '</strong><span class="kpi__sub">' + plural(year.length, 'achat') + '</span></div>' +
+        '<div class="kpi kpi--static' + (due ? ' kpi--alert' : '') + '"><span class="kpi__label">À payer aux fournisseurs</span><strong class="kpi__value">' + U.formatDH(due) + '</strong><span class="kpi__sub">' + (nDue ? plural(nDue, 'fournisseur') + ' à régler' : 'Tout est réglé') + '</span></div>' +
+        '<div class="kpi kpi--static"><span class="kpi__label">Fournisseurs</span><strong class="kpi__value">' + data.suppliers.length + '</strong><span class="kpi__sub">Boucher, primeur, gaz, emballages…</span></div>' +
+      '</div>' +
+      '<div class="toolbar"><div class="chips">' +
+        '<button class="chip' + (state.purTab === 'achats' ? ' is-active' : '') + '" data-action="pur-tab" data-tab="achats">Achats <b>' + data.purchases.length + '</b></button>' +
+        '<button class="chip' + (state.purTab === 'fournisseurs' ? ' is-active' : '') + '" data-action="pur-tab" data-tab="fournisseurs">Fournisseurs <b>' + data.suppliers.length + '</b></button></div>' +
+        '<div class="toolbar__actions"><button class="btn btn--light btn--sm" data-action="sup-new">' + icon('plus') + ' Fournisseur</button>' +
+        '<button class="btn btn--primary btn--sm" data-action="pur-new">' + icon('plus') + ' Nouvel achat</button></div></div>';
+    if (state.purTab === 'fournisseurs') {
+      var sups = data.suppliers.slice().sort(function (a, b) { return (supplierDue(b.id) - supplierDue(a.id)) || a.name.localeCompare(b.name, 'fr'); });
+      return html + '<section class="card card--flush"><ul class="rows rows--big">' + (sups.length ? sups.map(supplierRow).join('') : '<li>' + empty('Aucun fournisseur.') + '</li>') + '</ul></section>';
+    }
+    var filters = [['tous', 'Tous'], ['apayer', 'À payer'], ['evenement', 'Pour un événement'], ['general', 'Frais généraux']];
+    var list = data.purchases.filter(function (p) {
+      if (state.purFilter === 'apayer') return purDue(p) > 0;
+      if (state.purFilter === 'evenement') return !!p.eventId;
+      if (state.purFilter === 'general') return !p.eventId;
+      return true;
+    }).sort(byDateDesc);
+    return html + '<div class="toolbar"><div class="chips">' + filters.map(function (f) {
+        return '<button class="chip' + (state.purFilter === f[0] ? ' is-active' : '') + '" data-action="pur-filter" data-filter="' + f[0] + '">' + f[1] + '</button>';
+      }).join('') + '</div></div>' +
+      '<section class="card card--flush"><ul class="rows rows--big">' + (list.length ? list.slice(0, 80).map(purchaseRow).join('') : '<li>' + empty('Aucun achat.') + '</li>') + '</ul></section>';
+  }
+  function purchaseRow(p) {
+    var s = supplierById(p.supplierId), ev = p.eventId && eventById(p.eventId), due = purDue(p);
+    return '<li><button class="row" data-action="pur-open" data-id="' + p.id + '">' + dateBlock(p.date) +
+      '<div class="row__main"><strong>' + esc(p.label) + '</strong><span>' + esc(s ? s.name : 'Fournisseur') + ' · ' + esc(p.category) + '</span>' +
+      '<span class="row__rel">' + (ev ? icon('events', 'ic--xs') + ' ' + esc(ev.clientName) + ' — ' + U.formatDate(ev.date, { day: 'numeric', month: 'short' }) : 'Frais généraux') + '</span></div>' +
+      '<div class="row__side"><span class="amount">' + U.formatDH(p.amount) + '</span>' + (due ? '<small class="due">Reste ' + U.formatDH(due) + '</small>' : '<span class="badge badge--paid">Payé</span>') + '</div></button></li>';
+  }
+  function supplierRow(s) {
+    var list = supplierPurchases(s.id), due = supplierDue(s.id), y = TODAY.slice(0, 4);
+    var yearTotal = sum(list.filter(function (p) { return p.date.slice(0, 4) === y; }), amt);
+    return '<li><button class="row" data-action="sup-open" data-id="' + s.id + '"><div class="avatar">' + esc(s.name.charAt(0).toUpperCase()) + '</div>' +
+      '<div class="row__main"><strong>' + esc(s.name) + ' <span class="role-tag">' + esc(s.category || 'Fournisseur') + '</span></strong><span>' + esc(U.formatPhone(s.phone) || 'Pas de téléphone') + '</span>' +
+      '<span class="row__rel">' + plural(list.length, 'achat') + ' · ' + U.formatDH(yearTotal) + ' en ' + y + '</span></div>' +
+      '<div class="row__side">' + (due ? '<span class="amount amount--due">' + U.formatDH(due) + '</span><small>à payer</small>' : '<span class="badge badge--paid">À jour</span>') + '</div></button></li>';
+  }
+  function eventOptions(selected) {
+    var evs = activeEvents().filter(function (e) { return daysBetween(TODAY, e.date) >= -60 || e.id === selected; }).sort(byDate);
+    return '<option value="">— Frais généraux (aucun événement) —</option>' + evs.map(function (e) {
+      return '<option value="' + e.id + '"' + (e.id === selected ? ' selected' : '') + '>' + esc(U.formatDate(e.date, { day: 'numeric', month: 'short' }) + ' · ' + e.clientName + ' (' + e.eventType + ')') + '</option>';
+    }).join('');
+  }
+  function readPurchase(form, p) {
+    var f = form.elements;
+    var label = f.label.value.trim(), amount = +f.amount.value || 0;
+    if (!label) { toast('Indiquez ce que vous avez acheté.', true); f.label.focus(); return false; }
+    if (!amount) { toast('Indiquez le montant.', true); f.amount.focus(); return false; }
+    Object.assign(p, { supplierId: f.supplierId.value, label: label, category: f.category.value, amount: amount, date: f.date.value || TODAY, eventId: f.eventId.value, notes: f.notes.value.trim() });
+    return true;
+  }
+  function openPurchase(id, prefill) {
+    if (!data.suppliers.length) { toast('Ajoutez d\'abord un fournisseur.', true); openSupplier(null); return; }
+    var p = id ? findPurchase(id) : null;
+    var v = p || Object.assign({ id: '', supplierId: data.suppliers[0].id, label: '', category: 'Nourriture', amount: '', date: TODAY, eventId: '', notes: '', payments: [] }, prefill || {});
+    var s = supplierById(v.supplierId);
+    var due = p ? purDue(p) : 0;
+    openSheet(
+      '<header class="sheet__head"><div><p class="sheet__eyebrow">Achat' + (s ? ' · ' + esc(s.name) : '') + '</p><h2>' + (p ? esc(p.label) : 'Nouvel achat') + '</h2></div>' + closeBtn() + '</header>' +
+      '<form class="sheet__body" id="purForm" novalidate data-id="' + esc(v.id) + '">' +
+        (p && s && s.phone ? '<div class="actions">' + contactButtons(s.phone, s.name, null) + '</div>' : '') +
+        '<div class="form-grid">' +
+          field('Fournisseur *', '<select name="supplierId">' + data.suppliers.map(function (x) { return '<option value="' + x.id + '"' + (x.id === v.supplierId ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>') +
+          field('Date', '<input name="date" type="date" value="' + esc(v.date) + '">') +
+          field('Ce que vous avez acheté *', '<input name="label" required value="' + esc(v.label) + '" placeholder="Ex. 40 kg de viande d\'agneau">', 'span-2') +
+          field('Catégorie', '<select name="category">' + T.EXPENSE_CATEGORIES.map(function (c) { return '<option' + (c === v.category ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>') +
+          field('Montant (DH) *', '<input name="amount" type="number" min="0" step="50" value="' + esc(v.amount) + '">') +
+          field('Pour quel événement ?', '<select name="eventId">' + eventOptions(v.eventId) + '</select>', 'span-2') +
+          (p ? '' : field('Déjà payé (DH)', '<input name="paidNow" type="number" min="0" step="50" placeholder="Vide si rien n\'est payé">')) +
+          field('Notes', '<input name="notes" value="' + esc(v.notes || '') + '" placeholder="N° de facture du fournisseur…">', p ? 'span-2' : '') +
+        '</div>' +
+        (p ? '<h4 class="sub">Paiements au fournisseur</h4>' +
+          '<div class="pay-summary"><div><small>Payé</small><strong>' + U.formatDH(purPaid(p)) + '</strong></div><div><small>Reste</small><strong class="' + (due ? 'due' : 'ok') + '">' + U.formatDH(due) + '</strong></div><div><small>Total</small><strong>' + U.formatDH(p.amount) + '</strong></div></div>' +
+          '<div class="progress progress--lg"><span style="width:' + (amt(p) ? Math.min(100, Math.round(purPaid(p) / amt(p) * 100)) : 0) + '%"></span></div>' +
+          ((p.payments || []).length ? '<ul class="payments">' + p.payments.slice().sort(byDate).map(function (x) {
+            return '<li><span>' + U.formatDate(x.date, { day: 'numeric', month: 'short', year: 'numeric' }) + '</span><span>' + esc(x.note || 'Paiement') + '</span><strong>' + U.formatDH(x.amount) + '</strong>' +
+              '<button type="button" class="icon-btn icon-btn--sm" data-action="pur-del-payment" data-id="' + x.id + '" aria-label="Supprimer ce paiement">' + ICONS.close + '</button></li>';
+          }).join('') + '</ul>' : '<p class="empty empty--sm">Rien n\'est encore payé.</p>') +
+          (due ? '<div class="pay-add"><input type="number" id="purPayAmount" min="0" step="50" value="' + due + '" aria-label="Montant"><input type="date" id="purPayDate" value="' + TODAY + '" aria-label="Date">' +
+            '<select id="purPayNote" aria-label="Mode"><option>Espèces</option><option>Virement</option><option>Chèque</option></select>' +
+            '<button type="button" class="btn btn--light btn--sm" data-action="pur-add-payment">' + icon('plus') + ' Payer</button></div>' : '')
+        : '') +
+      '</form>' +
+      '<footer class="sheet__foot">' + (p ? '<button class="btn btn--text btn--danger" data-action="pur-delete" data-id="' + p.id + '">' + icon('trash') + ' Supprimer</button>' : '<span></span>') +
+      '<button class="btn btn--primary" data-action="pur-save">Enregistrer</button></footer>'
+    );
+    $('#purForm').addEventListener('submit', function (e) { e.preventDefault(); actions['pur-save'](); });
+  }
+  function openSupplier(id) {
+    var s = id ? supplierById(id) : null;
+    var v = s || { id: '', name: '', category: 'Viandes et volailles', phone: '', notes: '' };
+    var list = s ? supplierPurchases(s.id).sort(byDateDesc) : [];
+    var due = s ? supplierDue(s.id) : 0;
+    var y = TODAY.slice(0, 4);
+    var cats = v.category && SUP_CATS.indexOf(v.category) === -1 ? SUP_CATS.concat([v.category]) : SUP_CATS;
+    openSheet(
+      '<header class="sheet__head"><div><p class="sheet__eyebrow">Fournisseur</p><h2>' + (s ? esc(s.name) : 'Ajouter un fournisseur') + '</h2></div>' + closeBtn() + '</header>' +
+      '<form class="sheet__body" id="supForm" novalidate data-id="' + esc(v.id) + '">' +
+        (s && s.phone ? '<div class="actions">' + contactButtons(s.phone, s.name, null) + '</div>' : '') +
+        '<div class="form-grid">' +
+          field('Nom *', '<input name="name" required value="' + esc(v.name) + '" placeholder="Ex. Boucherie Al Baraka">') +
+          field('Téléphone', '<input name="phone" type="tel" value="' + esc(v.phone) + '" placeholder="06 XX XX XX XX">') +
+          field('Ce qu\'il vous fournit', '<select name="category">' + cats.map(function (c) { return '<option' + (c === v.category ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>') +
+          field('Notes', '<input name="notes" value="' + esc(v.notes || '') + '" placeholder="Délais, conditions…">') +
+        '</div>' +
+        (s ? '<h4 class="sub">Compte fournisseur</h4>' +
+          '<div class="pay-summary"><div><small>Acheté en ' + y + '</small><strong>' + U.formatDH(sum(list.filter(function (p) { return p.date.slice(0, 4) === y; }), amt)) + '</strong></div>' +
+            '<div><small>Reste à payer</small><strong class="' + (due ? 'due' : 'ok') + '">' + U.formatDH(due) + '</strong></div><div><small>Achats</small><strong>' + list.length + '</strong></div></div>' +
+          '<div class="actions actions--split">' + (due ? '<button type="button" class="btn btn--primary btn--sm" data-action="sup-pay-all" data-id="' + s.id + '">Tout régler (' + U.formatDH(due) + ')</button>' : '') +
+            '<button type="button" class="btn btn--light btn--sm" data-action="pur-new" data-supplier="' + s.id + '">' + icon('plus') + ' Nouvel achat chez ce fournisseur</button></div>' +
+          '<h4 class="sub">Achats (' + list.length + ')</h4>' +
+          (list.length ? '<ul class="lines">' + list.slice(0, 30).map(function (p) {
+            var ev = p.eventId && eventById(p.eventId), d = purDue(p);
+            return '<li class="line"><div class="line__main"><strong>' + esc(p.label) + '</strong><span>' + U.formatDate(p.date, { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + (ev ? esc(ev.clientName) : 'Frais généraux') + '</span></div>' +
+              '<strong class="line__amount">' + U.formatDH(p.amount) + '</strong>' + (d ? '<span class="badge badge--devis">Reste ' + U.formatDH(d) + '</span>' : '<span class="badge badge--paid">Payé</span>') + '</li>';
+          }).join('') + '</ul>' : '<p class="empty empty--sm">Aucun achat pour le moment.</p>')
+        : '') +
+      '</form>' +
+      '<footer class="sheet__foot">' + (s ? '<button class="btn btn--text btn--danger" data-action="sup-delete" data-id="' + s.id + '">' + icon('trash') + ' Supprimer</button>' : '<span></span>') +
+      '<button class="btn btn--primary" data-action="sup-save">Enregistrer</button></footer>'
+    );
+    $('#supForm').addEventListener('submit', function (e) { e.preventDefault(); actions['sup-save'](); });
+  }
+
+  /* =========================================================
+     RAPPORTS
+     ========================================================= */
+  function monthStats(y, m) {
+    var key = y + '-' + String(m + 1).padStart(2, '0');
+    var evs = activeEvents().filter(function (e) { return e.date.slice(0, 7) === key; }).sort(byDate);
+    var general = data.purchases.filter(function (p) { return !p.eventId && p.date.slice(0, 7) === key; });
+    var revenue = sum(evs, function (e) { return e.total; });
+    var evCost = sum(evs, cost);
+    var gen = sum(general, amt);
+    var exp = evCost + gen;
+    return { key: key, y: y, m: m, label: MONTHS[m] + ' ' + y, evs: evs, general: general, revenue: revenue, evCost: evCost, gen: gen, expenses: exp, profit: revenue - exp,
+      margin: revenue ? Math.round((revenue - exp) / revenue * 100) : 0, current: key >= TODAY.slice(0, 7) };
+  }
+  function reportData() {
+    var y = state.repYear, m = state.repMonth;
+    var ms = monthStats(y, m);
+    var months = [];
+    for (var i = 11; i >= 0; i--) {
+      var mm = m - i, yy = y;
+      while (mm < 0) { mm += 12; yy--; }
+      months.push(monthStats(yy, mm));
+    }
+    var map = {};
+    months.forEach(function (x) {
+      x.evs.filter(function (e) { return e.date < TODAY; }).forEach(function (e) {
+        var t = map[e.eventType] || (map[e.eventType] = { type: e.eventType, n: 0, revenue: 0, cost: 0 });
+        t.n++; t.revenue += +e.total || 0; t.cost += cost(e);
+      });
+    });
+    var types = Object.keys(map).map(function (k) {
+      var t = map[k]; t.profit = t.revenue - t.cost; t.margin = marginPct(t.revenue, t.cost); t.avg = Math.round(t.profit / t.n); return t;
+    }).sort(function (a, b) { return b.profit - a.profit; });
+    return { ms: ms, months: months, types: types, parts: costParts(ms.evs, ms.general) };
+  }
+  function viewReports() {
+    var r = reportData(), ms = r.ms;
+    var maxV = Math.max.apply(null, r.months.map(function (x) { return Math.max(x.revenue, x.expenses); }).concat([1]));
+    var maxT = Math.max.apply(null, r.types.map(function (t) { return Math.abs(t.profit); }).concat([1]));
+    return '<div class="cal-toolbar"><div class="cal-nav"><button class="icon-btn" data-action="rep-prev" aria-label="Mois précédent">' + ICONS.chevL + '</button><h2 class="rep-title">' + esc(ms.label) + '</h2>' +
+        '<button class="icon-btn" data-action="rep-next" aria-label="Mois suivant">' + ICONS.chevR + '</button></div>' +
+        '<button class="btn btn--light btn--sm" data-action="rep-print">' + icon('print') + ' Imprimer le rapport (PDF)</button></div>' +
+      (ms.current ? '<p class="notice">Mois en cours ou à venir : chiffres provisoires, les dépenses des événements à venir ne sont pas encore toutes saisies.</p>' : '') +
+      '<div class="kpis">' +
+        '<div class="kpi kpi--static"><span class="kpi__label">Chiffre d\'affaires</span><strong class="kpi__value">' + U.formatDH(ms.revenue) + '</strong><span class="kpi__sub">' + plural(ms.evs.length, 'événement') + '</span></div>' +
+        '<div class="kpi kpi--static"><span class="kpi__label">Dépenses</span><strong class="kpi__value">' + U.formatDH(ms.expenses) + '</strong><span class="kpi__sub">Événements ' + U.formatDH(ms.evCost) + ' · frais généraux ' + U.formatDH(ms.gen) + '</span></div>' +
+        '<div class="kpi kpi--static kpi--alert"><span class="kpi__label">Bénéfice</span><strong class="kpi__value' + (ms.profit < 0 ? ' due' : '') + '">' + U.formatDH(ms.profit) + '</strong><span class="kpi__sub">Chiffre d\'affaires − dépenses</span></div>' +
+        '<div class="kpi kpi--static"><span class="kpi__label">Marge</span><strong class="kpi__value">' + ms.margin + ' %</strong><span class="kpi__sub">Part du chiffre d\'affaires gardée</span></div>' +
+      '</div>' +
+      '<div class="grid-2">' +
+        '<section class="card"><header class="card__head"><h3>Où part l\'argent</h3><span class="muted">' + esc(ms.label) + '</span></header>' +
+          (r.parts.length ? '<div class="src-rows">' + r.parts.map(function (c) {
+            return '<div class="src-row src-row--compact"><span class="src-row__label">' + esc(c.label) + '</span><div class="src-row__bar"><span style="width:' + Math.round(c.amount / r.parts[0].amount * 100) + '%"></span></div>' +
+              '<span class="src-row__val"><b>' + U.formatDH(c.amount) + '</b> · ' + Math.round(c.amount / (ms.expenses || 1) * 100) + ' %</span></div>';
+          }).join('') + '</div>' : empty('Aucune dépense ce mois-ci.')) +
+        '</section>' +
+        '<section class="card"><header class="card__head"><h3>Événements du mois</h3><span class="muted">Bénéfice de chaque événement</span></header>' +
+          (ms.evs.length ? '<ul class="rows">' + ms.evs.map(function (e) {
+            var c = cost(e);
+            return '<li><button class="row" data-action="open-event" data-id="' + e.id + '" data-tab="costs">' + dateBlock(e.date) +
+              '<div class="row__main"><strong>' + esc(e.clientName) + '</strong><span>' + esc(e.eventType) + ' · ' + U.formatDH(e.total) + ' − ' + U.formatDH(c) + '</span></div>' +
+              '<div class="row__side"><span class="amount ' + (e.total - c < 0 ? 'due' : 'ok') + '">' + U.formatDH(e.total - c) + '</span><small>marge ' + marginPct(e.total, c) + ' %</small></div></button></li>';
+          }).join('') + '</ul>' : empty('Aucun événement ce mois-ci.')) +
+        '</section>' +
+      '</div>' +
+      '<section class="card"><header class="card__head"><h3>Les 12 derniers mois</h3><span class="muted">Cliquez sur un mois pour voir son rapport</span></header>' +
+        '<div class="table-wrap"><table class="table"><thead><tr><th>Mois</th><th class="num">Événements</th><th class="num">Chiffre d\'affaires</th><th class="num">Dépenses</th><th class="num">Bénéfice</th><th class="num">Marge</th><th class="table__bar"></th></tr></thead><tbody>' +
+        r.months.slice().reverse().map(function (x) {
+          return '<tr data-action="rep-goto" data-y="' + x.y + '" data-m="' + x.m + '"' + (x.key === ms.key ? ' class="is-current"' : '') + '><td>' + esc(x.label) + '</td><td class="num">' + (x.evs.length || '—') + '</td>' +
+            '<td class="num">' + (x.revenue ? U.formatDH(x.revenue) : '—') + '</td><td class="num">' + (x.expenses ? U.formatDH(x.expenses) : '—') + '</td>' +
+            '<td class="num"><strong class="' + (x.profit < 0 ? 'due' : 'ok') + '">' + U.formatDH(x.profit) + '</strong></td><td class="num">' + (x.revenue ? x.margin + ' %' : '—') + '</td>' +
+            '<td class="table__bar"><div class="duo"><span style="width:' + Math.round(x.revenue / maxV * 100) + '%"></span><i style="width:' + Math.round(x.expenses / maxV * 100) + '%"></i></div></td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        '<div class="legend legend--inline"><span><i class="lg lg--rev"></i>Chiffre d\'affaires</span><span><i class="lg lg--cost"></i>Dépenses</span></div>' +
+      '</section>' +
+      '<section class="card"><header class="card__head"><h3>Les types d\'événements les plus rentables</h3><span class="muted">12 derniers mois · événements réalisés</span></header>' +
+        (r.types.length ? '<div class="table-wrap"><table class="table"><thead><tr><th></th><th>Type</th><th class="num">Événements</th><th class="num">Chiffre d\'affaires</th><th class="num">Bénéfice</th><th class="num">Marge</th><th class="num">Bénéfice moyen</th><th class="table__bar"></th></tr></thead><tbody>' +
+          r.types.map(function (t, i) {
+            return '<tr><td><span class="rank' + (i === 0 ? ' rank--1' : '') + '">' + (i + 1) + '</span></td><td><strong>' + esc(t.type) + '</strong></td><td class="num">' + t.n + '</td><td class="num">' + U.formatDH(t.revenue) + '</td>' +
+              '<td class="num"><strong class="' + (t.profit < 0 ? 'due' : 'ok') + '">' + U.formatDH(t.profit) + '</strong></td><td class="num">' + t.margin + ' %</td><td class="num">' + U.formatDH(t.avg) + '</td>' +
+              '<td class="table__bar"><div class="duo"><span style="width:' + Math.round(Math.max(0, t.profit) / maxT * 100) + '%"></span></div></td></tr>';
+          }).join('') + '</tbody></table></div>' : empty('Pas encore d\'événement réalisé sur la période.')) +
+      '</section>';
+  }
+  function reportDocument(r) {
+    var ms = r.ms, st = data.settings;
+    var h = function (x) { return esc(x == null ? '' : String(x)); };
+    var logo = new URL('../assets/img/brand/logo.webp', window.location.href).href;
+    function table(head, rows, right) {
+      return '<table><thead><tr>' + head.map(function (x, i) { return '<th' + (right.indexOf(i) !== -1 ? ' class="r"' : '') + '>' + h(x) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        rows.map(function (row) { return '<tr>' + row.map(function (x, i) { return '<td' + (right.indexOf(i) !== -1 ? ' class="r"' : '') + '>' + h(x) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+    }
+    var body = '<header class="top"><img src="' + logo + '" alt=""><div class="biz"><strong>' + h(st.businessName || 'TORRAIS EVENT') + '</strong><span>Rapport mensuel de gestion</span></div>' +
+      '<div class="doc"><h1>' + h(ms.label) + '</h1><span>Édité le ' + h(U.formatDate(TODAY)) + '</span></div></header>';
+    body += '<section class="k">' + [['Chiffre d\'affaires', U.formatDH(ms.revenue), plural(ms.evs.length, 'événement')], ['Dépenses', U.formatDH(ms.expenses), 'dont frais généraux ' + U.formatDH(ms.gen)],
+      ['Bénéfice', U.formatDH(ms.profit), 'Marge de ' + ms.margin + ' %']].map(function (k) { return '<div><span>' + h(k[0]) + '</span><strong>' + h(k[1]) + '</strong><small>' + h(k[2]) + '</small></div>'; }).join('') + '</section>';
+    if (ms.current) body += '<p class="note">Mois en cours : chiffres provisoires.</p>';
+    body += '<h2 class="sec">Événements du mois</h2>' + (ms.evs.length ? table(['Date', 'Client', 'Type', 'Chiffre d\'affaires', 'Coûts', 'Bénéfice', 'Marge'], ms.evs.map(function (e) {
+      var c = cost(e); return [U.formatDate(e.date, { day: 'numeric', month: 'short' }), e.clientName, e.eventType, U.formatDH(e.total), U.formatDH(c), U.formatDH(e.total - c), marginPct(e.total, c) + ' %'];
+    }), [3, 4, 5, 6]) : '<p class="note">Aucun événement ce mois-ci.</p>');
+    body += '<h2 class="sec">Dépenses par poste</h2>' + (r.parts.length ? table(['Poste', 'Montant', 'Part'], r.parts.map(function (c) { return [c.label, U.formatDH(c.amount), Math.round(c.amount / (ms.expenses || 1) * 100) + ' %']; }), [1, 2]) : '<p class="note">Aucune dépense.</p>');
+    body += '<h2 class="sec">Les 12 derniers mois</h2>' + table(['Mois', 'Événements', 'Chiffre d\'affaires', 'Dépenses', 'Bénéfice', 'Marge'], r.months.map(function (x) {
+      return [x.label, x.evs.length, U.formatDH(x.revenue), U.formatDH(x.expenses), U.formatDH(x.profit), x.revenue ? x.margin + ' %' : '—'];
+    }), [1, 2, 3, 4, 5]);
+    body += '<h2 class="sec">Types d\'événements les plus rentables</h2>' + (r.types.length ? table(['Type', 'Événements', 'Chiffre d\'affaires', 'Bénéfice', 'Marge', 'Bénéfice moyen'], r.types.map(function (t) {
+      return [t.type, t.n, U.formatDH(t.revenue), U.formatDH(t.profit), t.margin + ' %', U.formatDH(t.avg)];
+    }), [1, 2, 3, 4, 5]) : '<p class="note">Aucun événement réalisé sur la période.</p>');
+    body += '<footer class="foot">' + h(st.businessName || 'TORRAIS EVENT') + ' · ' + h(st.city || '') + ' · ' + h(U.formatPhone(st.phone)) + '</footer>';
+    var css = '@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font-family:Mulish,system-ui,sans-serif;color:#2b2622;font-size:10pt;line-height:1.45;margin:0;background:#fff}' +
+      '.bar{position:sticky;top:0;display:flex;gap:8px;justify-content:center;padding:10px;background:#16130f}.bar button{font:inherit;font-weight:600;padding:9px 18px;border-radius:8px;border:0;cursor:pointer;background:#c9a45c;color:#16130f}.bar button+button{background:#3a332b;color:#f4ead7}' +
+      '.page{max-width:186mm;margin:0 auto;padding:18px 0}.top{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;background:#16130f;color:#f4ead7;border-radius:10px;padding:14px 18px}.top img{width:100px;height:auto}' +
+      '.biz{display:flex;flex-direction:column;font-size:8.5pt;color:#d8c8a8}.biz strong{font-family:Georgia,serif;font-size:13pt;color:#fff;letter-spacing:.04em}.doc{text-align:right;display:flex;flex-direction:column;font-size:8.5pt;color:#d8c8a8}.doc h1{font-family:Georgia,serif;font-size:17pt;color:#e7c98a;margin:0 0 2px}' +
+      '.k{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.k div{border:1px solid #e3d8c4;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column}.k span{font-size:8pt;color:#7a6f63;text-transform:uppercase;letter-spacing:.05em}.k strong{font-size:14pt;color:#16130f}.k small{color:#7a6f63;font-size:8.3pt}' +
+      '.sec{font-family:Georgia,serif;font-size:11.5pt;color:#7a5b24;margin:16px 0 6px;border-bottom:1.5px solid #b08a45;padding-bottom:3px}table{width:100%;border-collapse:collapse;margin:6px 0}th{background:#16130f;color:#f4ead7;text-align:left;font-size:8.3pt;font-weight:600;padding:6px 8px}' +
+      'td{border-bottom:1px solid #eadfcb;padding:5px 8px;font-size:9pt}.r{text-align:right;white-space:nowrap}tbody tr:nth-child(even) td{background:#faf6ef}tr{break-inside:avoid}.note{font-size:9pt;color:#7a6f63}' +
+      '.foot{margin-top:18px;text-align:center;font-size:8pt;color:#9a8f82;border-top:1px solid #eadfcb;padding-top:8px}@media print{.bar{display:none}.page{padding:0}}@media (max-width:640px){.top,.k{grid-template-columns:1fr}.doc{text-align:left}.page{padding:12px}}';
+    return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rapport ' + h(ms.label) + ' — ' + h(st.businessName || 'TORRAIS EVENT') + '</title><style>' + css + '</style></head><body>' +
+      '<div class="bar"><button type="button" data-print>Imprimer / PDF</button><button type="button" data-close>Fermer</button></div><main class="page">' + body + '</main></body></html>';
+  }
+
   function buildClients() {
     var map = {};
     function get(phone, name) {
@@ -2105,13 +2585,97 @@
       if (!U.digits(phone)) { toast('Ajoutez le téléphone du client dans l\'onglet Détails.', true); return; }
       window.open(U.waLink(phone, quoteWhatsappText()), '_blank', 'noopener');
     },
-    'q-print': function (el) {
-      var w = window.open('', '_blank');
-      if (!w) { toast('Autorisez les fenêtres pop-up pour imprimer.', true); return; }
-      w.document.open();
-      w.document.write(quoteDocument(el.dataset.mode));
-      w.document.close();
+    'q-print': function (el) { openPrint(quoteDocument(el.dataset.mode)); },
+    'q-invoice': function () {
+      draft.invoice = { number: invoiceNumber(), date: TODAY };
+      renderQuote();
+      toast('Facture ' + draft.invoice.number + ' créée. Pensez à enregistrer.');
     },
+    'q-invoice-wa': function () {
+      var phone = $('#eventForm').elements.phone.value.trim();
+      if (!U.digits(phone)) { toast('Ajoutez le téléphone du client dans l\'onglet Détails.', true); return; }
+      window.open(U.waLink(phone, invoiceWhatsappText()), '_blank', 'noopener');
+    },
+    'ev-add-task': function () {
+      var l = $('#taskLabel').value.trim();
+      if (!l) { $('#taskLabel').focus(); return; }
+      draft.extraTasks.push({ id: U.uid(), stage: $('#taskStage').value, label: l, done: false });
+      renderChecklist();
+      $('#taskLabel').focus();
+    },
+    'ev-del-task': function (el) { draft.extraTasks = draft.extraTasks.filter(function (x) { return x.id !== el.dataset.id; }); renderChecklist(); },
+    'doc-filter': function (el) { state.docFilter = el.dataset.filter; render(); },
+    'pur-tab': function (el) { state.purTab = el.dataset.tab; render(); },
+    'pur-filter': function (el) { state.purFilter = el.dataset.filter; render(); },
+    'pur-new': function (el) { openPurchase(null, el.dataset.supplier ? { supplierId: el.dataset.supplier } : null); },
+    'pur-open': function (el) { openPurchase(el.dataset.id); },
+    'pur-save': function () {
+      var form = $('#purForm');
+      var id = form.dataset.id;
+      var p = id ? findPurchase(id) : { id: U.uid(), payments: [] };
+      if (!readPurchase(form, p)) return;
+      if (!id) {
+        var pn = +form.elements.paidNow.value || 0;
+        if (pn > 0) p.payments.push({ id: U.uid(), date: p.date, amount: Math.min(pn, p.amount), note: 'Espèces' });
+        data.purchases.push(p);
+      }
+      closeSheet();
+      commit(id ? 'Achat enregistré.' : 'Achat ajouté.');
+    },
+    'pur-add-payment': function () {
+      var form = $('#purForm');
+      var p = findPurchase(form.dataset.id);
+      if (!readPurchase(form, p)) return;
+      var a = +$('#purPayAmount').value || 0;
+      if (a <= 0) { toast('Indiquez un montant.', true); return; }
+      p.payments.push({ id: U.uid(), date: $('#purPayDate').value || TODAY, amount: a, note: $('#purPayNote').value });
+      commit('Paiement au fournisseur enregistré.');
+      openPurchase(p.id);
+    },
+    'pur-del-payment': function (el) {
+      var p = findPurchase($('#purForm').dataset.id);
+      p.payments = p.payments.filter(function (x) { return x.id !== el.dataset.id; });
+      commit('Paiement supprimé.');
+      openPurchase(p.id);
+    },
+    'pur-delete': function (el) {
+      if (!window.confirm('Supprimer cet achat ?')) return;
+      data.purchases = data.purchases.filter(function (x) { return x.id !== el.dataset.id; });
+      closeSheet();
+      commit('Achat supprimé.');
+    },
+    'sup-new': function () { openSupplier(null); },
+    'sup-open': function (el) { openSupplier(el.dataset.id); },
+    'sup-save': function () {
+      var form = $('#supForm');
+      var f = form.elements;
+      var name = f.name.value.trim();
+      if (!name) { toast('Indiquez le nom du fournisseur.', true); f.name.focus(); return; }
+      var sp = supplierById(form.dataset.id);
+      if (!sp) { sp = { id: U.uid() }; data.suppliers.push(sp); }
+      sp.name = name; sp.phone = f.phone.value.trim(); sp.category = f.category.value; sp.notes = f.notes.value.trim();
+      closeSheet();
+      commit('Fournisseur enregistré.');
+    },
+    'sup-pay-all': function (el) {
+      supplierPurchases(el.dataset.id).forEach(function (p) {
+        var due = purDue(p);
+        if (due) p.payments.push({ id: U.uid(), date: TODAY, amount: due, note: 'Règlement' });
+      });
+      commit('Fournisseur réglé.');
+      openSupplier(el.dataset.id);
+    },
+    'sup-delete': function (el) {
+      if (supplierPurchases(el.dataset.id).length) { toast('Ce fournisseur a des achats enregistrés : supprimez-les d\'abord.', true); return; }
+      if (!window.confirm('Supprimer ce fournisseur ?')) return;
+      data.suppliers = data.suppliers.filter(function (x) { return x.id !== el.dataset.id; });
+      closeSheet();
+      commit('Fournisseur supprimé.');
+    },
+    'rep-prev': function () { state.repMonth--; if (state.repMonth < 0) { state.repMonth = 11; state.repYear--; } render(); },
+    'rep-next': function () { state.repMonth++; if (state.repMonth > 11) { state.repMonth = 0; state.repYear++; } render(); },
+    'rep-goto': function (el) { state.repYear = +el.dataset.y; state.repMonth = +el.dataset.m; render(); window.scrollTo(0, 0); },
+    'rep-print': function () { openPrint(reportDocument(reportData())); },
     'item-open': function (el) { openItem(el.dataset.id); },
     'item-save': function () {
       var form = $('#itemForm');
@@ -2333,6 +2897,13 @@
       renderMenuChosen();
       return;
     }
+    if (draft && e.target.dataset && e.target.dataset.check != null) {
+      var ck = e.target.dataset.check;
+      if (e.target.dataset.extra) draft.extraTasks.forEach(function (x) { if (x.id === ck) x.done = e.target.checked; });
+      else draft.checks[ck] = e.target.checked;
+      renderChecklist();
+      return;
+    }
     if (draft && e.target.dataset && e.target.dataset.teamPaid != null) { draft.team[+e.target.dataset.teamPaid].paid = e.target.checked; return; }
     if (draft && draft.quote && e.target.dataset && e.target.dataset.q && e.target.type === 'checkbox') { draft.quote[e.target.dataset.q] = e.target.checked; return; }
     if (draft && draft.quote && e.target.tagName === 'SELECT' && (e.target.dataset.q || e.target.dataset.ql != null)) { quoteInput(e.target); return; }
@@ -2404,6 +2975,7 @@
   }
 
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.id === 'taskLabel') { e.preventDefault(); actions['ev-add-task'](); return; }
     if (e.key === 'Enter' && e.target.id === 'dishName') { e.preventDefault(); actions['ev-add-dish'](); return; }
     if (e.key === 'Enter' && (e.target.id === 'qiName' || e.target.id === 'qiQty')) { e.preventDefault(); actions['item-quick'](); return; }
     if (e.key === 'Enter' && (e.target.id === 'newEqName' || e.target.id === 'newEqQty')) { e.preventDefault(); actions['ev-new-equip'](); return; }

@@ -764,3 +764,50 @@ body.sheet-open { overflow: hidden; }
 .quote-checks { display: flex; gap: 18px; flex-wrap: wrap; margin: 0 0 12px; }
 .quote-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 @media (max-width: 560px) { .quote-actions .btn { flex: 1 1 100%; justify-content: center; } }
+
+/* ---------- rentabilité, suivi, factures, achats, rapports ---------- */
+.cost-split { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin: 0 0 14px; }
+.cost-split div { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 1px; }
+.cost-split small { font-size: .66rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.cost-split strong { font-size: .95rem; color: var(--ink); }
+.cost-split span { font-size: .72rem; color: var(--muted); }
+.check-head { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.check-head div { display: flex; flex-direction: column; gap: 2px; }
+.check-head small { color: var(--muted); font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; }
+.check-head strong { font-size: 1.05rem; color: var(--ink); }
+.check-stage { display: flex; align-items: center; gap: 8px; }
+.check-stage b { margin-left: auto; color: var(--ink-soft); font-weight: 600; letter-spacing: 0; }
+.check-stage__n { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--surface-3); color: var(--ink-soft); font-size: .7rem; letter-spacing: 0; }
+.check-stage__n.is-done { background: var(--green); color: #fff; }
+.checklist .line { padding: 9px 12px; }
+.check { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; cursor: pointer; font-size: .88rem; color: var(--ink); }
+.check input { width: 18px; height: 18px; accent-color: var(--green); flex-shrink: 0; margin: 0; }
+.check input:disabled { cursor: default; }
+.checklist .is-done .check span { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--faint); }
+.add-row--task { display: grid; grid-template-columns: 1.6fr 1fr auto; margin-top: 4px; }
+.invoice-box { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; justify-content: space-between; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 8px; }
+.invoice-box__id { display: flex; align-items: center; gap: 12px; }
+.invoice-box__id > .ic svg { width: 28px; height: 28px; color: var(--accent); }
+.invoice-box__id div { display: flex; flex-direction: column; }
+.invoice-box__id small { color: var(--muted); font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; }
+.invoice-box__id strong { font-size: 1.05rem; color: var(--ink); }
+.invoice-box__id span { color: var(--muted); font-size: .8rem; }
+.invoice-box .quote-actions { flex-basis: 100%; }
+.quote-empty > .ic { flex-shrink: 0; }
+.toolbar__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.actions--split { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 4px; }
+.notice { background: var(--amber-soft); color: var(--amber); border-radius: 10px; padding: 10px 14px; font-size: .85rem; margin: 0 0 16px; }
+.rep-title { min-width: 190px !important; }
+.table tr[data-action] { cursor: pointer; }
+.table tr[data-action]:hover td { background: var(--accent-tint); }
+.table tr.is-current td { background: var(--accent-soft); }
+.rank { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--surface-3); color: var(--ink-soft); font-size: .72rem; font-weight: 600; }
+.rank--1 { background: var(--accent); color: var(--on-accent); }
+@media (max-width: 640px) {
+  .add-row--task { grid-template-columns: 1fr; }
+  .check-head strong { font-size: .95rem; }
+  .rep-title { min-width: 0 !important; font-size: 1.1rem !important; }
+  .toolbar__actions { width: 100%; }
+  .toolbar__actions .btn { flex: 1; justify-content: center; }
+}
+@media (max-width: 640px) { .src-row--compact { grid-template-columns: 1fr auto; } }

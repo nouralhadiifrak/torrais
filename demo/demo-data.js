@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var KEY = 'torrais_dashboard_demo_v1'; // séparé du site public
+  var KEY = 'torrais_dashboard_demo_v2'; // séparé du site public
 
   /* ---------- utilitaires ---------- */
   function uid() { return Math.random().toString(36).slice(2, 10); }
@@ -70,7 +70,7 @@
   // D'où vient la demande / la réservation
   var ROLES = ['Chef cuisinier', 'Cuisinier', 'Aide-cuisinier', 'Serveur', "Maître d'hôtel", 'Musicien', 'Négafa', 'Photographe', 'Décorateur', 'Chauffeur', 'Plongeur', 'Autre'];
   var INV_CATEGORIES = ['Mobilier', 'Linge', 'Vaisselle', 'Service', 'Tyafer', 'Décoration', 'Autre'];
-  var EXPENSE_CATEGORIES = ['Ingrédients', 'Location', 'Transport', 'Décoration', 'Autre'];
+  var EXPENSE_CATEGORIES = ['Nourriture', 'Transport', 'Matériel / location', 'Décoration', 'Frais généraux', 'Autre'];
   // Quantité habituelle d'un article selon l'événement (pour la proposition automatique)
   var INV_RULES = [
     { id: '', label: 'Aucune (à saisir à la main)' },
@@ -433,6 +433,25 @@
     var SRC_CYCLE = ['WhatsApp', 'Boutique', 'Site web', 'WhatsApp', 'Téléphone', 'Instagram', 'Boutique', 'WhatsApp', 'Bouche-à-oreille', 'Site web'];
     var srcIndex = 0;
 
+    // Fournisseurs et achats — données fictives
+    var suppliers = [
+      { id: 'f1', name: 'Boucherie Al Baraka', category: 'Viandes et volailles', phone: '0600000101', notes: 'Livraison la veille avant 18h.' },
+      { id: 'f2', name: 'Primeur Derb Omar', category: 'Fruits et légumes', phone: '0600000102', notes: '' },
+      { id: 'f3', name: 'Pâtisserie Dar Lhlou', category: 'Pâtisseries', phone: '0600000103', notes: 'Commander 5 jours avant.' },
+      { id: 'f4', name: 'Fleurs Atlas', category: 'Fleurs et décoration', phone: '0600000104', notes: '' },
+      { id: 'f5', name: 'Dépôt de gaz Sidi Maârouf', category: 'Gaz', phone: '0600000105', notes: '' },
+      { id: 'f6', name: "Embal'Pro", category: 'Emballages et jetables', phone: '0600000106', notes: '' },
+      { id: 'f7', name: 'Droguerie Al Amal', category: "Produits d'entretien", phone: '0600000107', notes: '' },
+      { id: 'f8', name: 'Garage Moussaoui', category: 'Entretien du camion', phone: '0600000108', notes: '' }
+    ];
+    var purchases = [];
+    function addPurchase(sup, label, category, amount, at, eventId, paidAmount) {
+      var p = { id: uid(), supplierId: sup, label: label, category: category, amount: amount, date: d(at), eventId: eventId || '', notes: '', payments: [] };
+      var pa = paidAmount == null ? amount : paidAmount;
+      if (pa > 0) p.payments.push({ id: uid(), date: d(at), amount: pa, note: 'Espèces' });
+      purchases.push(p);
+    }
+
     function addEvent(o) {
       var id = uid();
       var source = o.source || SRC_CYCLE[srcIndex++ % SRC_CYCLE.length];
@@ -461,6 +480,17 @@
       var hasDeco = o.pkg === 'Royale' || o.pkg === 'Prestige' || o.pkg === 'Tyafer + décoration' || services.indexOf('Décoration') !== -1;
       var hasTyafer = o.pkg === 'Tyafer + décoration' || o.pkg === 'Prestige' || o.pkg === 'Royale' || services.indexOf('Tyafer') !== -1;
       var tables = Math.ceil(o.guests / 10);
+      if (o.checks) e.checks = o.checks;
+      // Devis : prix par personne + forfait pour le reste
+      var ppp = o.guests ? Math.floor(o.total / o.guests / 10) * 10 : 0;
+      var qlines = [];
+      if (o.pkg === 'Tyafer + décoration' || !ppp) {
+        qlines.push({ label: 'Tyafer et décoration', detail: 'Tyafer, décoration de la salle, installation et reprise', qty: 1, unit: 'forfait', price: o.total });
+      } else {
+        qlines.push({ label: 'Formule ' + o.pkg, detail: 'Repas complet, service à table, vaisselle et nappage', qty: o.guests, unit: 'pers', price: ppp });
+        if (o.total - ppp * o.guests > 0) qlines.push({ label: hasDeco ? 'Décoration et installation' : 'Service et installation', detail: '', qty: 1, unit: 'forfait', price: o.total - ppp * o.guests });
+      }
+      e.quote = { number: '', date: e.createdAt, validity: 30, lines: qlines, discount: 0, vat: 0, deposit: 30, clientAddress: '', clientId: '', showMenu: true, showEquip: true };
 
       // Menu et horaires : pour les événements passés ou proches
       if (o.at <= 100) {
@@ -495,15 +525,17 @@
       // Dépenses : complètes pour le passé, avances pour les événements proches
       function expense(label, category, amount, at) { e.expenses.push({ id: uid(), label: label, category: category, amount: amount, date: d(at) }); }
       if (o.at < 0) {
-        if (hasFood) expense('Viandes, volailles et poissons', 'Ingrédients', round500(o.total * 0.22), o.at - 2);
-        if (hasFood) expense('Légumes, fruits et épicerie', 'Ingrédients', round500(o.total * 0.11), o.at - 1);
-        if (hasFood) expense('Pâtisseries', 'Ingrédients', round500(o.total * 0.04), o.at - 1);
-        if (hasDeco) expense('Fleurs', 'Décoration', round500(o.total * (hasFood ? 0.05 : 0.2)), o.at - 1);
+        var late = o.at > -30; // fournisseurs pas encore tous payés
+        if (hasFood) addPurchase('f1', 'Viandes et volailles', 'Nourriture', round500(o.total * 0.22), o.at - 2, id, late ? round500(o.total * 0.11) : null);
+        if (hasFood) addPurchase('f2', 'Légumes, fruits et épicerie', 'Nourriture', round500(o.total * 0.11), o.at - 1, id);
+        if (hasFood) addPurchase('f3', 'Pâtisseries marocaines', 'Nourriture', round500(o.total * 0.04), o.at - 1, id);
+        if (hasDeco) addPurchase('f4', 'Fleurs et compositions', 'Décoration', round500(o.total * (hasFood ? 0.05 : 0.2)), o.at - 1, id);
         expense('Carburant et transport', 'Transport', o.guests >= 150 ? 1500 : 800, o.at);
-        if (o.guests > 250) expense('Location de chaises supplémentaires', 'Location', 2000, o.at - 1);
+        if (o.guests > 250) expense('Location de chaises supplémentaires', 'Matériel / location', 2000, o.at - 1);
+        e.checksAll = true;
       } else if (o.at <= 15) {
-        if (hasFood) expense('Avance boucher', 'Ingrédients', round500(o.total * 0.1), -2);
-        if (hasDeco) expense('Acompte fleuriste', 'Décoration', round500(o.total * 0.03) || 500, -3);
+        if (hasFood) addPurchase('f1', 'Viandes et volailles (commande)', 'Nourriture', round500(o.total * 0.2), -2, id, round500(o.total * 0.1));
+        if (hasDeco) addPurchase('f4', 'Fleurs (acompte)', 'Décoration', round500(o.total * 0.05) || 500, -3, id, round500(o.total * 0.02) || 250);
       }
       events.push(e);
       requests.push({
@@ -525,10 +557,23 @@
     addEvent({ at: -21, booked: -100, type: 'Fiançailles', client: 'Famille El Idrissi', phone: '0600000025', venue: 'Domicile, Aïn Diab', guests: 80, pkg: 'Essentielle', total: 18000, paid: [[-100, 6000], [-21, 9000, 'Solde partiel']] });
     addEvent({ at: -7, booked: -60, type: 'Anniversaire', client: 'Mme Tazi', phone: '0600000026', venue: 'Villa, Bouskoura', guests: 60, pkg: 'Sur mesure', total: 12000, services: ['Buffet'], paid: [[-60, 4000], [-7, 8000, 'Solde']], teamUnpaid: true });
 
+    addEvent({ at: -350, booked: -400, type: 'Aqiqa / Baptême', client: 'Famille Hajji', phone: '0600000201', venue: 'Domicile, Bourgogne', guests: 80, pkg: 'Sur mesure', total: 14000, services: ['Buffet'], paid: [[-400, 4000], [-350, 10000, 'Solde']] });
+    addEvent({ at: -322, booked: -380, type: "Événement d'entreprise", client: 'Sigma Industries', phone: '0600000202', venue: 'Zone industrielle, Aïn Sebaâ', guests: 200, pkg: 'Buffet cocktail', total: 38000, services: ['Buffet'], paid: [[-380, 19000], [-322, 19000, 'Solde']] });
+    addEvent({ at: -300, booked: -350, type: 'Fiançailles', client: 'Famille Alami', phone: '0600000203', venue: 'Domicile, Racine', guests: 90, pkg: 'Essentielle', total: 19000, paid: [[-350, 6000], [-300, 13000, 'Solde']] });
+    addEvent({ at: -265, booked: -330, type: 'Mariage', client: 'Famille Bouhlal', phone: '0600000204', venue: 'Salle Les Jardins, Casablanca', guests: 220, pkg: 'Prestige', total: 75000, paid: [[-330, 25000], [-265, 50000, 'Solde']] });
+    addEvent({ at: -252, booked: -290, type: 'Henné', client: 'Famille Senhaji', phone: '0600000205', venue: 'Domicile, Hay Hassani', guests: 60, pkg: 'Tyafer + décoration', total: 12000, services: ['Tyafer', 'Décoration'], paid: [[-290, 4000], [-252, 8000, 'Solde']] });
+    addEvent({ at: -205, booked: -250, type: 'Anniversaire', client: 'Famille Mouline', phone: '0600000206', venue: 'Villa, Dar Bouazza', guests: 50, pkg: 'Sur mesure', total: 10000, services: ['Buffet'], paid: [[-250, 3000], [-205, 7000, 'Solde']] });
+    addEvent({ at: -178, booked: -240, type: 'Mariage', client: 'Famille Benchekroun', phone: '0600000207', venue: 'Salle Royal Palace, Casablanca', guests: 240, pkg: 'Royale', total: 98000, paid: [[-240, 30000], [-178, 68000, 'Solde']] });
+    addEvent({ at: -165, booked: -210, type: "Événement d'entreprise", client: 'Nova Assurances', phone: '0600000208', venue: 'Siège, Twin Center', guests: 100, pkg: 'Buffet cocktail', total: 22000, services: ['Buffet'], paid: [[-210, 11000], [-165, 11000, 'Solde']] });
+    addEvent({ at: -125, booked: -190, type: 'Fiançailles', client: 'Famille Kadiri', phone: '0600000209', venue: 'Domicile, Ain Chock', guests: 100, pkg: 'Essentielle', total: 21000, paid: [[-190, 7000], [-125, 14000, 'Solde']] });
+    addEvent({ at: -95, booked: -160, type: 'Mariage', client: 'Famille Ziani', phone: '0600000210', venue: 'Salle Al Firdaous, Casablanca', guests: 200, pkg: 'Prestige', total: 70000, paid: [[-160, 22000], [-95, 48000, 'Solde']] });
+    addEvent({ at: -62, booked: -110, type: 'Henné', client: 'Famille Raji', phone: '0600000211', venue: 'Domicile, Oulfa', guests: 70, pkg: 'Tyafer + décoration', total: 15000, services: ['Tyafer', 'Décoration'], paid: [[-110, 5000], [-62, 10000, 'Solde']] });
+    addEvent({ at: -35, booked: -80, type: 'Aqiqa / Baptême', client: 'M. Bensouda', phone: '0600000212', venue: 'Domicile, Palmier', guests: 60, pkg: 'Sur mesure', total: 11000, services: ['Buffet'], paid: [[-80, 3000], [-35, 8000, 'Solde']] });
+
     // Événements à venir (jusqu'à 9 mois à l'avance)
-    addEvent({ at: 4, booked: -120, type: 'Mariage', client: 'Famille Alaoui', phone: '0600000027', venue: 'Salle Royal Palace, Casablanca', guests: 300, pkg: 'Royale', total: 120000, services: ['Traiteur', 'Décoration', 'Tyafer', 'Buffet'], paid: [[-120, 40000], [-30, 30000]], notes: 'Parking derrière la salle. Demander M. Karim à l\'accueil.', menuNotes: 'Menu poisson pour 20 invités (table 4 et table 7). Pas d\'amandes à la table 12.' });
-    addEvent({ at: 4, booked: -45, type: 'Henné', client: 'Famille Chraibi', phone: '0600000028', venue: 'Domicile, Maârif', guests: 70, pkg: 'Tyafer + décoration', total: 15000, services: ['Tyafer', 'Décoration'], paid: [[-45, 5000]], noTeam: true });
-    addEvent({ at: 11, booked: -50, type: "Événement d'entreprise", client: 'Atlas Conseil', phone: '0600000029', venue: 'Hôtel, Casa Finance City', guests: 150, pkg: 'Buffet cocktail', total: 32000, services: ['Buffet'], paid: [[-50, 16000]] });
+    addEvent({ at: 4, booked: -120, type: 'Mariage', client: 'Famille Alaoui', phone: '0600000027', venue: 'Salle Royal Palace, Casablanca', guests: 300, pkg: 'Royale', total: 120000, services: ['Traiteur', 'Décoration', 'Tyafer', 'Buffet'], paid: [[-120, 40000], [-30, 30000]], notes: 'Parking derrière la salle. Demander M. Karim à l\'accueil.', menuNotes: 'Menu poisson pour 20 invités (table 4 et table 7). Pas d\'amandes à la table 12.', checks: { prep_menu: true, prep_courses: true, prep_team: true, prep_equip: true } });
+    addEvent({ at: 4, booked: -45, type: 'Henné', client: 'Famille Chraibi', phone: '0600000028', venue: 'Domicile, Maârif', guests: 70, pkg: 'Tyafer + décoration', total: 15000, services: ['Tyafer', 'Décoration'], paid: [[-45, 5000]], noTeam: true, checks: { prep_menu: true } });
+    addEvent({ at: 11, booked: -50, type: "Événement d'entreprise", client: 'Atlas Conseil', phone: '0600000029', venue: 'Hôtel, Casa Finance City', guests: 150, pkg: 'Buffet cocktail', total: 32000, services: ['Buffet'], paid: [[-50, 16000]], checks: { prep_menu: true } });
     addEvent({ at: 25, booked: -80, type: 'Mariage', client: 'Famille Berrada', phone: '0600000030', venue: 'Salle Al Firdaous, Casablanca', guests: 220, pkg: 'Prestige', total: 78000, paid: [[-80, 25000]] });
     addEvent({ at: 46, booked: -35, type: 'Fiançailles', client: 'Famille Ouazzani', phone: '0600000031', venue: 'Domicile, Californie', guests: 90, pkg: 'Essentielle', total: 20000, paid: [[-35, 6000]] });
     addEvent({ at: 68, booked: -40, type: 'Mariage', client: 'Famille Kettani', phone: '0600000032', venue: 'Salle Les Orangers, Casablanca', guests: 280, pkg: 'Royale', total: 110000, paid: [[-40, 30000]] });
@@ -539,6 +584,24 @@
     addEvent({ at: 175, booked: -6, type: 'Mariage', client: 'Famille Zniber', phone: '0600000037', venue: 'Salle Royal Palace, Casablanca', guests: 240, pkg: 'Prestige', total: 80000, paid: [[-6, 25000]] });
     addEvent({ at: 232, booked: -3, type: 'Mariage', client: 'Famille Benkirane', phone: '0600000038', venue: 'Villa, Dar Bouazza', guests: 180, pkg: 'Prestige', total: 68000, paid: [] });
     addEvent({ at: 268, booked: -2, type: 'Fiançailles', client: 'Famille Sqalli', phone: '0600000039', venue: 'Domicile, Anfa', guests: 100, pkg: 'Essentielle', total: 22000, paid: [] });
+
+    // Frais généraux (gaz, emballages, entretien) sur 12 mois
+    for (var m = 0; m < 12; m++) {
+      var base = -m * 30;
+      addPurchase('f5', 'Bouteilles de gaz (cuisine)', 'Frais généraux', 1200, base - 3, '', m === 0 ? 0 : null);
+      addPurchase('f6', 'Barquettes, film et emballages', 'Frais généraux', 900, base - 10, '', m === 0 ? 400 : null);
+      addPurchase('f7', "Produits d'entretien", 'Frais généraux', 450, base - 18);
+      if (m % 3 === 1) addPurchase('f8', 'Entretien du camion (vidange, freins)', 'Transport', 1800, base - 22);
+    }
+
+    // Numéros des devis (par date de réservation) et factures des événements réalisés
+    var quoteSeq = 0, invoiceSeq = 0, todayIso = iso(today);
+    events.slice().sort(function (a, b) { return a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0; }).forEach(function (e) {
+      quoteSeq++; e.quote.number = 'D-' + e.createdAt.slice(0, 4) + '-' + String(quoteSeq).padStart(3, '0');
+    });
+    events.filter(function (e) { return e.date < todayIso; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (e) {
+      invoiceSeq++; e.invoice = { number: 'F-' + e.date.slice(0, 4) + '-' + String(invoiceSeq).padStart(3, '0'), date: e.date };
+    });
 
     // Demandes en cours
     function addReq(o) {
@@ -573,7 +636,11 @@
       requests: requests,
       events: events,
       staff: staff,
-      inventory: inventory
+      inventory: inventory,
+      suppliers: suppliers,
+      purchases: purchases,
+      quoteSeq: quoteSeq,
+      invoiceSeq: invoiceSeq
     };
   }
 
