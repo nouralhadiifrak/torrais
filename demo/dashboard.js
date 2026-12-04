@@ -2855,7 +2855,10 @@
   }
   function renderThemeToggle() {
     var dark = isDark();
-    $('#themeToggle').innerHTML = icon(dark ? 'sun' : 'moon') + (dark ? 'Mode clair' : 'Mode sombre');
+    var side = $('#themeToggle');
+    side.innerHTML = icon(dark ? 'sun' : 'moon');
+    side.title = dark ? 'Mode clair' : 'Mode sombre';
+    side.setAttribute('aria-label', side.title);
     var top = $('#themeToggleTop');
     if (top) { top.innerHTML = icon(dark ? 'sun' : 'moon'); top.setAttribute('aria-label', dark ? 'Passer en mode clair' : 'Passer en mode sombre'); top.title = dark ? 'Mode clair' : 'Mode sombre'; }
     var meta = document.querySelector('meta[name="theme-color"]');
@@ -3010,6 +3013,9 @@
       if (!el.querySelector('.ic')) el.insertAdjacentHTML('afterbegin', icon(el.getAttribute('data-icon-before')));
     });
     data = T.store.fresh(); normalize();
+    var owner = data.settings.owner || 'Gérant';
+    $('#sideOwner').textContent = owner;
+    $('#sideAvatar').textContent = owner.charAt(0).toUpperCase();
     renderThemeToggle();
     render();
   }
