@@ -381,7 +381,10 @@
       var bar = $('#menuBar');
       if (!bar && cats.length > 1) { bar = document.createElement('nav'); bar.id = 'menuBar'; bar.className = 'mnav'; bar.setAttribute('aria-label', 'Familles du menu'); carte.parentNode.insertBefore(bar, carte); }
       if (bar) bar.innerHTML = '<div class="mnav__track">' + cats.map(function (c, i) {
-        return '<a class="mnav__link" href="#cat-' + esc(c.id) + '"><span>' + String(i + 1).padStart(2, '0') + '</span>' + esc(c.title) + '</a>';
+        // sur téléphone, un nom court pour que les 5 familles tiennent sur une ligne
+        var short = c.short_title || { plats: 'Plats', 'sucres-sales': 'Sucrés-salés' }[c.id] || c.title;
+        return '<a class="mnav__link" href="#cat-' + esc(c.id) + '" aria-label="' + esc(c.title) + '"><span class="mnav__num">' + String(i + 1).padStart(2, '0') + '</span>' +
+          '<span class="mnav__full">' + esc(c.title) + '</span><span class="mnav__short" aria-hidden="true">' + esc(short) + '</span></a>';
       }).join('') + '</div>';
       carte.innerHTML = cats.map(function (c, i) {
         var list = c.dishes || (c.items || []).map(function (n) { return { name: n, photos: [] }; });
