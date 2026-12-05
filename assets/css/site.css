@@ -1750,7 +1750,8 @@ html.pt-card body::before { z-index: 48 !important; }
 .mnav__link.is-active span { color: var(--gold-light); }
 .mnav__link:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 @media (max-width: 860px) {
-  .mnav { margin-bottom: 28px; }
-  .mnav__track { justify-content: flex-start; margin: 0 -16px; padding: 2px 16px; scroll-padding: 0 16px; }
-  .mnav__link { padding: 9px 14px; font-size: .74rem; }
+  .mnav { margin-bottom: 24px; padding: 6px 0; }
+  .mnav__track { justify-content: flex-start; gap: 6px; margin: 0 -16px; padding: 1px 16px; scroll-padding: 0 16px; }
+  .mnav__link { gap: 5px; padding: 5px 11px; font-size: .68rem; letter-spacing: .06em; line-height: 1.2; }
+  .mnav__link span { font-size: .78rem; }
 }
