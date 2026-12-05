@@ -83,6 +83,48 @@
   var filters = $('#galleryFilters');
   if (filters) filters.addEventListener('click', function () { setTimeout(function () { gsap.set('#galleryGrid .gallery__item', { opacity: 1, y: 0 }); }, 0); });
 
+  /* ---------- titres : les mots montent un à un ---------- */
+  function splitWords(el) {
+    if (el.getAttribute('data-split')) return [];
+    var words = [];
+    var nodes = Array.prototype.slice.call(el.childNodes);
+    var frag = document.createDocumentFragment();
+    function wrap(content) {
+      var w = document.createElement('span'); w.className = 'tw';
+      var i = document.createElement('span'); i.className = 'tw__i';
+      if (typeof content === 'string') i.textContent = content; else i.appendChild(content);
+      w.appendChild(i); frag.appendChild(w); words.push(i);
+    }
+    nodes.forEach(function (n) {
+      if (n.nodeType === 3) {
+        // espaces normaux seulement : l'espace insécable (« commencer ? ») garde les mots ensemble
+        n.textContent.split(/([ \t\n\r]+)/).forEach(function (part) {
+          if (!part) return;
+          if (/^[ \t\n\r]+$/.test(part)) frag.appendChild(document.createTextNode(' '));
+          else wrap(part);
+        });
+      } else if (n.nodeType === 1 && n.tagName !== 'BR') wrap(n);
+      else frag.appendChild(n);
+    });
+    el.textContent = '';
+    el.appendChild(frag);
+    el.setAttribute('data-split', '1');
+    return words;
+  }
+  var titles = $$('.section-title, .page-hero__title').filter(function (el) { return !el.closest('.hero') && el.textContent.trim(); });
+  titles.forEach(function (el) {
+    var vh = window.innerHeight;
+    if (window.__ptArrive && el.getBoundingClientRect().top < vh) return;
+    var words = splitWords(el);
+    if (!words.length) return;
+    gsap.set(words, { yPercent: 115, rotate: 3, opacity: 0 });
+    ScrollTrigger.create({
+      trigger: el, start: 'top 88%', once: true,
+      onEnter: function () { gsap.to(words, { yPercent: 0, rotate: 0, opacity: 1, duration: 0.95, ease: 'power3.out', stagger: 0.07, delay: 0.1 }); }
+    });
+  });
+  // un titre réécrit après coup (changement d'onglet…) reste simplement visible
+
   // Recalcul une fois les images et polices chargées
   window.addEventListener('load', function () { ScrollTrigger.refresh(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { ScrollTrigger.refresh(); });

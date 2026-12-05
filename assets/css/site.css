@@ -1707,3 +1707,32 @@ html.pt-card body::before { z-index: 48 !important; }
 /* en-tête : sa place est réservée avant que le JavaScript l'affiche (la page ne saute plus) */
 #siteHeader:empty { display: block; height: 116px; background: #1b1714; }
 @media (max-width: 560px) { #siteHeader:empty { height: 104px; } }
+
+/* ---------- titres animés (mots qui montent) ---------- */
+.tw { display: inline-block; overflow: hidden; vertical-align: top; padding: .14em 0 .16em; margin: -.14em 0 -.16em; }
+.tw__i { display: inline-block; transform-origin: 0 100%; will-change: transform; }
+
+/* ---------- fondu sur les bords ---------- */
+.edge-fade { position: fixed; left: 0; right: 0; height: 56px; z-index: 40; pointer-events: none; backdrop-filter: blur(2.5px); -webkit-backdrop-filter: blur(2.5px); transition: opacity .4s; }
+.edge-fade--bottom { bottom: 0; -webkit-mask-image: linear-gradient(180deg, transparent, #000 85%); mask-image: linear-gradient(180deg, transparent, #000 85%); }
+.edge-fade--top { top: 0; height: 26px; -webkit-mask-image: linear-gradient(0deg, transparent, #000 90%); mask-image: linear-gradient(0deg, transparent, #000 90%); }
+.edge-fade.is-off { opacity: 0; }
+@media (max-width: 760px) { .edge-fade--bottom { height: 40px; } .edge-fade--top { height: 20px; } }
+@media (prefers-reduced-transparency: reduce) { .edge-fade { display: none; } }
+
+/* ---------- bouton « revenir en haut » ---------- */
+.floating__btn--top { position: relative; width: 48px; height: 48px; align-self: center; border: 0; padding: 0; cursor: pointer; background: rgba(255, 253, 249, .94); color: var(--gold-dark); box-shadow: 0 8px 24px rgba(43, 33, 20, .16);
+  opacity: 0; transform: translateY(14px) scale(.8); pointer-events: none; transition: opacity .35s, transform .35s cubic-bezier(.2, .8, .2, 1); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.floating__btn--top.is-visible { opacity: 1; transform: none; pointer-events: auto; }
+.floating__btn--top.is-visible:hover { transform: translateY(-3px); }
+.totop__ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: 2.2; }
+.totop__ring circle { stroke: rgba(176, 138, 69, .18); }
+.totop__ring .totop__bar { stroke: var(--gold); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset .15s linear; }
+.totop__arrow { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; position: relative; }
+@media (max-width: 760px) { .floating__btn--top { width: 44px; height: 44px; } }
+
+/* ---------- packs empilés sur téléphone ---------- */
+.packs--stack { display: block; padding-bottom: 8px; }
+.packs--stack > .pack { position: sticky; margin: 0 0 22px; --p: 0; transform: scale(calc(1 - .07 * var(--p))); transform-origin: 50% 0; box-shadow: 0 -10px 30px rgba(43, 33, 20, .10), 0 18px 40px rgba(43, 33, 20, .08); will-change: transform; }
+.packs--stack > .pack::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #2b2114; opacity: calc(.32 * var(--p)); pointer-events: none; }
+.packs--stack > .pack:last-child { margin-bottom: 0; }

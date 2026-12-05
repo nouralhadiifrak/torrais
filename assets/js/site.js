@@ -163,6 +163,9 @@
           '<a class="mbar__btn" href="composer.html">Composer votre événement</a>' +
         '</nav>') +
       '<div class="floating">' +
+        '<button type="button" class="floating__btn floating__btn--top" id="toTop" aria-label="Revenir en haut de la page" tabindex="-1">' +
+          '<svg class="totop__ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><circle class="totop__bar" cx="24" cy="24" r="22" pathLength="100"/></svg>' +
+          '<svg class="totop__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg></button>' +
         '<a href="#" class="floating__btn floating__btn--ig" data-bind-href="instagram" target="_blank" rel="noopener" aria-label="Instagram"><span class="icon" data-icon="instagram"></span></a>' +
         '<a href="#" class="floating__btn floating__btn--wa" data-wa-link aria-label="WhatsApp"><span class="icon" data-icon="whatsapp"></span></a>' +
       '</div>' +
@@ -1164,5 +1167,112 @@
   initNav();
   initLightbox();
   initForm();
+  initToTop();
+  initEdgeFades();
+  initPackStack();
   $('#year').textContent = new Date().getFullYear();
+
+  /* ---------- bouton « revenir en haut », avec la progression de la lecture ---------- */
+  function initToTop() {
+    var btn = $('#toTop');
+    if (!btn) return;
+    var bar = $('.totop__bar', btn);
+    var ticking = false;
+    function update() {
+      ticking = false;
+      var max = document.documentElement.scrollHeight - window.innerHeight;
+      var y = window.scrollY || window.pageYOffset;
+      var show = y > Math.min(700, window.innerHeight * 0.9);
+      btn.classList.toggle('is-visible', show);
+      btn.tabIndex = show ? 0 : -1;
+      if (bar) bar.style.strokeDashoffset = String(100 - (max > 0 ? Math.min(100, y / max * 100) : 0));
+    }
+    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+    btn.addEventListener('click', function () {
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var lenis = window.TorraisMotion && window.TorraisMotion.lenis;
+      if (lenis && !reduce) lenis.scrollTo(0, { duration: 1.2 });
+      else window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+      var skip = $('.header a, .header button');
+      if (skip) setTimeout(function () { skip.focus({ preventScroll: true }); }, reduce ? 0 : 900);
+    });
+  }
+
+  /* ---------- fondu sur les bords de l'écran : sous l'en-tête et en bas ---------- */
+  function initEdgeFades() {
+    var bottom = document.createElement('div');
+    bottom.className = 'edge-fade edge-fade--bottom';
+    var top = document.createElement('div');
+    top.className = 'edge-fade edge-fade--top';
+    [bottom, top].forEach(function (el) { el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el); });
+    var mbar = $('.mbar'), header = $('.header');
+    var t = false;
+    function place() {
+      t = false;
+      var y = window.scrollY || window.pageYOffset;
+      var h = mbar && getComputedStyle(mbar).display !== 'none' ? mbar.offsetHeight : 0;
+      bottom.style.bottom = h + 'px';
+      bottom.classList.toggle('is-off', document.documentElement.scrollHeight - window.innerHeight - y < 40);
+      top.style.top = (header ? header.getBoundingClientRect().bottom : 0) + 'px';
+      top.classList.toggle('is-off', y < 40);
+    }
+    window.addEventListener('scroll', function () { if (!t) { t = true; requestAnimationFrame(place); } }, { passive: true });
+    window.addEventListener('resize', place);
+    place();
+  }
+
+  /* ---------- packs sur téléphone : cartes qui s'empilent au défilement ---------- */
+  function initPackStack() {
+    var mq = window.matchMedia && window.matchMedia('(max-width: 980px)');
+    if (!mq) return;
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var boxes = $$('.packs');
+    if (!boxes.length) return;
+    var header = $('.header'), mbar = $('.mbar');
+    var raf = false;
+    function cards(box) { return $$(':scope > .pack', box); }
+    function layout() {
+      // espace réellement visible : sous l'en-tête, au-dessus de la barre d'actions du téléphone
+      var bottomBar = mbar && getComputedStyle(mbar).display !== 'none' ? mbar.offsetHeight : 0;
+      boxes.forEach(function (box) {
+        var on = mq.matches && cards(box).length > 1;
+        box.classList.toggle('packs--stack', on);
+        cards(box).forEach(function (c, i) {
+          if (!on) { c.style.top = ''; c.style.removeProperty('--p'); return; }
+          var head = (header ? header.offsetHeight : 0) + 14 + i * 12;
+          // une carte plus haute que l'écran s'arrête quand son bas est visible : on a tout lu avant d'être recouvert
+          c.style.top = Math.min(head, window.innerHeight - bottomBar - c.offsetHeight - 14) + 'px';
+        });
+      });
+      frame();
+    }
+    function frame() {
+      raf = false;
+      if (reduce || !mq.matches) return;
+      boxes.forEach(function (box) {
+        var list = cards(box);
+        list.forEach(function (c, i) {
+          var next = list[i + 1];
+          var p = 0;
+          if (next) {
+            var a = c.getBoundingClientRect(), b = next.getBoundingClientRect();
+            p = Math.max(0, Math.min(1, 1 - (b.top - a.top) / Math.max(1, a.height)));
+          }
+          c.style.setProperty('--p', p.toFixed(3));
+        });
+      });
+    }
+    window.addEventListener('scroll', function () { if (!raf) { raf = true; requestAnimationFrame(frame); } }, { passive: true });
+    window.addEventListener('resize', layout);
+    window.addEventListener('load', layout);
+    if (mq.addEventListener) mq.addEventListener('change', layout);
+    // les packs sont redessinés quand on change d'onglet (mariage / fiançailles) ou quand une image arrive
+    boxes.forEach(function (box) {
+      new MutationObserver(layout).observe(box, { childList: true });
+      box.addEventListener('load', layout, true);
+    });
+    layout();
+  }
 })();
