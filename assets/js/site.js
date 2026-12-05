@@ -378,6 +378,11 @@
     var carte = $('#carteList');
     if (carte) {
       var ph = 0;
+      var bar = $('#menuBar');
+      if (!bar && cats.length > 1) { bar = document.createElement('nav'); bar.id = 'menuBar'; bar.className = 'mnav'; bar.setAttribute('aria-label', 'Familles du menu'); carte.parentNode.insertBefore(bar, carte); }
+      if (bar) bar.innerHTML = '<div class="mnav__track">' + cats.map(function (c, i) {
+        return '<a class="mnav__link" href="#cat-' + esc(c.id) + '"><span>' + String(i + 1).padStart(2, '0') + '</span>' + esc(c.title) + '</a>';
+      }).join('') + '</div>';
       carte.innerHTML = cats.map(function (c, i) {
         var list = c.dishes || (c.items || []).map(function (n) { return { name: n, photos: [] }; });
         return '<section class="mcat" id="cat-' + esc(c.id) + '"><header class="mcat__head"><span class="mcat__num">' + String(i + 1).padStart(2, '0') + '</span><h2>' + esc(c.title) + '</h2></header>' +
@@ -1168,6 +1173,7 @@
   initLightbox();
   initForm();
   initToTop();
+  initMenuBar();
   initEdgeFades();
   initPackStack();
   $('#year').textContent = new Date().getFullYear();
@@ -1215,12 +1221,60 @@
       var h = mbar && getComputedStyle(mbar).display !== 'none' ? mbar.offsetHeight : 0;
       bottom.style.bottom = h + 'px';
       bottom.classList.toggle('is-off', document.documentElement.scrollHeight - window.innerHeight - y < 40);
-      top.style.top = (header ? header.getBoundingClientRect().bottom : 0) + 'px';
+      var stuck = $('.mnav.is-stuck');
+      top.style.top = (stuck ? stuck.getBoundingClientRect().bottom : header ? header.getBoundingClientRect().bottom : 0) + 'px';
       top.classList.toggle('is-off', y < 40);
     }
     window.addEventListener('scroll', function () { if (!t) { t = true; requestAnimationFrame(place); } }, { passive: true });
     window.addEventListener('resize', place);
     place();
+  }
+
+  /* ---------- « Nos menus » : barre des 5 familles, fixée sous l'en-tête ---------- */
+  function initMenuBar() {
+    var bar = $('#menuBar');
+    if (!bar) return;
+    var header = $('.header'), track = $('.mnav__track', bar);
+    var links = $$('.mnav__link', bar);
+    var secs = links.map(function (a) { return $(a.getAttribute('href')); });
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var cur = -1, raf = false;
+    function headH() { return Math.max(0, header ? header.getBoundingClientRect().bottom : 0); }
+    function offset() { return headH() + bar.offsetHeight + 12; }
+    function update() {
+      raf = false;
+      var hb = headH();
+      bar.style.top = hb + 'px';
+      document.documentElement.style.setProperty('--mnav-off', (hb + bar.offsetHeight + 16) + 'px');
+      bar.classList.toggle('is-stuck', Math.abs(bar.getBoundingClientRect().top - hb) < 1.5 && window.scrollY > 10);
+      var line = offset() + 40, idx = 0;
+      secs.forEach(function (s, i) { if (s && s.getBoundingClientRect().top <= line) idx = i; });
+      if (idx !== cur) {
+        cur = idx;
+        links.forEach(function (a, i) { var on = i === idx; a.classList.toggle('is-active', on); if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+        var a = links[idx];
+        if (a && track.scrollWidth > track.clientWidth) {
+          var x = a.offsetLeft - (track.clientWidth - a.offsetWidth) / 2;
+          track.scrollTo({ left: x, behavior: reduce ? 'auto' : 'smooth' });
+        }
+      }
+    }
+    links.forEach(function (a, i) {
+      a.addEventListener('click', function (e) {
+        var s = secs[i];
+        if (!s) return;
+        e.preventDefault();
+        e.stopPropagation();
+        var y = s.getBoundingClientRect().top + window.scrollY - offset();
+        var L = window.TorraisMotion && window.TorraisMotion.lenis;
+        if (L && !reduce) L.scrollTo(y, { duration: 1.1 }); else window.scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
+        if (history.replaceState) history.replaceState(null, '', a.getAttribute('href'));
+      });
+    });
+    function req() { if (!raf) { raf = true; requestAnimationFrame(update); } }
+    window.addEventListener('scroll', req, { passive: true });
+    window.addEventListener('resize', req);
+    update();
   }
 
   /* ---------- packs sur téléphone : cartes qui s'empilent au défilement ---------- */
