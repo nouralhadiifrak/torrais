@@ -255,13 +255,12 @@
   function renderServices() {
     var box = $('#servicesGrid');
     if (!box) return;
-    box.innerHTML = data.services.map(function (sv) {
-      if (sv.image) {
-        return '<article class="service service--photo"><div class="service__img"><img src="' + esc(U.thumb(sv.image)) + '" alt="' + esc(sv.title) + '" loading="lazy"></div>' +
-          '<div class="service__body"><h3>' + esc(sv.title) + '</h3><p>' + esc(sv.text) + '</p></div></article>';
-      }
-      return '<article class="service"><div class="service__icon">' + (T.icons[sv.icon] || T.icons.deco) + '</div>' +
-        '<h3>' + esc(sv.title) + '</h3><p>' + esc(sv.text) + '</p></article>';
+    // carte avec photo ; sans photo, un emplacement « Photo à venir » prêt à être remplacé
+    box.innerHTML = data.services.map(function (sv, i) {
+      var img = sv.image ? '<img src="' + esc(U.thumb(sv.image)) + '" alt="' + esc(sv.title) + '" loading="lazy">' :
+        '<span class="ph cf-ph tone-' + (i % 8 + 1) + '">' + (T.icons[sv.icon] || T.icons.deco) + '<em>Photo à venir</em></span>';
+      return '<article class="service service--photo"><div class="service__img">' + img + '</div>' +
+        '<div class="service__body"><h3>' + esc(sv.title) + '</h3><p>' + esc(sv.text) + '</p></div></article>';
     }).join('');
   }
 
