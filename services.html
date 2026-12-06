@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nos services — TORRAIS EVENT, traiteur à Casablanca</title>
+  <meta name="description" content="Les services de TORRAIS EVENT, traiteur à Casablanca : mariages et fiançailles, baptêmes, événements d’entreprise et fêtes privées. Traiteur, buffet, tyafer, neggafa et décoration.">
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/mulish-120b6e.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/marcellus-9d4869.woff2" crossorigin>
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/img/brand/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/img/brand/apple-touch-icon.png">
+  <meta name="theme-color" content="#16130f">
+  <link rel="stylesheet" href="assets/css/site.css">
+  <script>
+    // Transition entre pages : la page arrive derrière un voile sombre qui s'efface (voir transitions.js)
+    try {
+      var ptE = sessionStorage.getItem('pt_enter'), ptD = document.documentElement;
+      var ptBack = ptE === 'back' && (JSON.parse(sessionStorage.getItem('pt_nav') || 'null') || {}).from === location.pathname;
+      if ((ptE === 'card' || ptE === 'fade' || ptBack) && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+        ptD.classList.add('pt-enter');
+        window.__ptArrive = true;
+        // la photo qui voyage reste à l'écran dès le premier affichage de la nouvelle page (pas de clignement)
+        var ptN = (ptE === 'card' || ptBack) && JSON.parse(sessionStorage.getItem('pt_nav') || 'null');
+        if (ptN && ptN.hero) {
+          ptD.classList.add('pt-card');
+          ptD.style.setProperty('--pt-src', ptN.src ? 'url("' + ptN.src + '")' : 'none');
+          ptD.style.setProperty('--pt-top', ptN.hero.top + 'px');
+          ptD.style.setProperty('--pt-h', ptN.hero.height + 'px');
+        }
+        setTimeout(function () { ptD.classList.remove('pt-enter', 'pt-card'); }, 2500);
+      }
+    } catch (e) {}
+  </script>
+  <!-- SEO -->
+  <link rel="canonical" href="https://torraisevent.ma/services.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="TORRAIS EVENT">
+  <meta property="og:locale" content="fr_MA">
+  <meta property="og:title" content="Nos services — TORRAIS EVENT, traiteur à Casablanca">
+  <meta property="og:description" content="Les services de TORRAIS EVENT, traiteur à Casablanca : mariages et fiançailles, baptêmes, événements d’entreprise et fêtes privées. Traiteur, buffet, tyafer, neggafa et décoration.">
+  <meta property="og:url" content="https://torraisevent.ma/services.html">
+  <meta property="og:image" content="https://torraisevent.ma/assets/img/services/mariage.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /SEO -->
+</head>
+<body data-page="services">
+
+  <div id="siteHeader"></div>
+
+  <main id="contenu">
+    <section class="page-hero page-hero--photo" id="pageHero">
+      <div class="page-hero__bg" style="background-image:url('assets/img/salle.jpg')" aria-hidden="true"></div>
+      <div class="container page-hero__inner">
+        <nav class="crumbs" aria-label="Fil d'Ariane"><a href="index.html">Accueil</a> <span>›</span> <span>Nos services</span></nav>
+        <h1 class="page-hero__title">Nos services</h1>
+        <p class="page-hero__lead">Du lieu au dîner, nous préparons votre fête de A à Z, en salle, en villa ou chez vous.</p>
+        <div class="hero__actions"><a href="index.html#devis" class="btn btn--gold">Devis gratuit</a> <a href="composer.html" class="btn btn--ghost">Composer votre événement</a></div>
+      </div>
+    </section>
+
+    <!-- LES OCCASIONS, EN DÉTAIL -->
+    <section class="section" id="occasions">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Pour chaque occasion</p>
+          <h2 class="section-title">Ce que nous préparons pour vous</h2>
+          <p class="section-sub">Chaque fête a son émotion. Choisissez la vôtre pour découvrir ce qui est compris, nos packs et nos photos.</p>
+        </div>
+        <div class="svc-list" id="svcList"></div>
+      </div>
+    </section>
+
+    <!-- LES MÉTIERS -->
+    <section class="section section--cream" id="metiers">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Notre savoir-faire</p>
+          <h2 class="section-title">Tout réuni au même endroit</h2>
+          <p class="section-sub">Un seul interlocuteur pour la cuisine, le service et le décor de votre événement.</p>
+        </div>
+        <div class="services" id="servicesGrid"></div>
+        <ul class="svc-extras" id="svcExtras"></ul>
+      </div>
+    </section>
+
+    <!-- COMMENT ÇA SE PASSE -->
+    <section class="section" id="etapes">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Simple et sans engagement</p>
+          <h2 class="section-title">Comment ça se passe</h2>
+        </div>
+        <ol class="svc-steps">
+          <li><span class="svc-steps__num">I</span><h3>Votre demande</h3><p>Écrivez-nous sur WhatsApp ou remplissez le devis : date, lieu et nombre d’invités.</p></li>
+          <li><span class="svc-steps__num">II</span><h3>Votre devis</h3><p>Nous vous proposons un pack ou une formule sur mesure, au prix clair.</p></li>
+          <li><span class="svc-steps__num">III</span><h3>La préparation</h3><p>Menu, décoration, musique : nous fixons chaque détail ensemble.</p></li>
+          <li><span class="svc-steps__num">IV</span><h3>Le jour J</h3><p>Notre équipe s’occupe de tout. Vous profitez de votre fête avec vos proches.</p></li>
+        </ol>
+        <p class="carte-cta"><a href="index.html#devis" class="btn btn--gold">Demander un devis gratuit</a> <a href="menus.html" class="btn btn--outline">Voir nos menus</a></p>
+      </div>
+    </section>
+  </main>
+
+  <div id="siteFooter"></div>
+
+  <script src="assets/vendor/gsap.min.js"></script>
+  <script src="assets/vendor/ScrollTrigger.min.js"></script>
+  <script src="assets/vendor/lenis.min.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/site.js"></script>
+  <script src="assets/js/transitions.js"></script>
+  <script src="assets/js/motion.js"></script>
+</body>
+</html>

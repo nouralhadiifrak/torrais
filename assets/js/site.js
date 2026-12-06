@@ -119,8 +119,8 @@
         '<a href="' + (HOME || '#top') + '" class="brand" aria-label="TORRAIS EVENT — accueil">' + logo + '<span class="brand__text" aria-hidden="true">TORRAIS <em>EVENT</em></span></a>' +
         '<nav class="nav" id="nav" aria-label="Navigation principale">' +
           '<div class="nav__links"><a href="' + (HOME || '#top') + '"' + (PAGE === 'home' ? ' aria-current="page"' : '') + '>Accueil</a>' +
-          '<div class="nav__drop"><button type="button" class="nav__droptoggle" aria-expanded="false">Nos services <span aria-hidden="true">▾</span></button>' +
-            '<div class="nav__menu">' + occLinks + '</div></div>' +
+          '<div class="nav__drop"><button type="button" class="nav__droptoggle" aria-expanded="false"' + (PAGE === 'services' || occasion ? ' data-current="1"' : '') + '>Nos services <span aria-hidden="true">▾</span></button>' +
+            '<div class="nav__menu"><a href="services.html" class="nav__menuall"' + (PAGE === 'services' ? ' aria-current="page"' : '') + '>Tous nos services</a>' + occLinks + '</div></div>' +
           '<a href="menus.html"' + (PAGE === 'menus' ? ' aria-current="page"' : '') + '>Nos menus</a>' +
           '<a href="apropos.html"' + (PAGE === 'about' ? ' aria-current="page"' : '') + '>À propos</a></div>' +
           '<a href="' + (PAGE === 'home' || PAGE === 'occasion' ? '#devis' : HOME + '#devis') + '" class="btn btn--gold btn--sm">Devis gratuit</a>' +
@@ -144,7 +144,7 @@
             '<a href="#" data-wa-link aria-label="WhatsApp"><span class="icon" data-icon="whatsapp"></span></a>' +
             '<a href="#" data-bind-tel="phone" aria-label="Appeler"><span class="icon" data-icon="phone"></span></a>' +
           '</div></div>' +
-        '<div><h3>Nos services</h3><ul>' + data.occasions.map(function (o) { return '<li><a href="' + occUrl(o) + '">' + esc(o.title) + '</a></li>'; }).join('') + '</ul></div>' +
+        '<div><h3>Nos services</h3><ul><li><a href="services.html">Tous nos services</a></li>' + data.occasions.map(function (o) { return '<li><a href="' + occUrl(o) + '">' + esc(o.title) + '</a></li>'; }).join('') + '</ul></div>' +
         '<div><h3>Le site</h3><ul>' +
           '<li><a href="menus.html">Nos menus</a></li><li><a href="apropos.html">À propos</a></li><li><a href="' + PACKS_URL + '">Packs mariage</a></li><li><a href="composer.html">Composer votre événement</a></li>' +
           '<li><a href="' + HOME + '#galerie">Galerie</a></li><li><a href="' + HOME + '#faq">Questions fréquentes</a></li><li><a href="' + (PAGE === 'home' || PAGE === 'occasion' ? '#devis' : HOME + '#devis') + '">Devis gratuit</a></li></ul></div>' +
@@ -225,6 +225,31 @@
         '<div class="occasion__body"><span class="occasion__tag">' + String(i + 1).padStart(2, '0') + '</span><h3>' + esc(o.title) + '</h3><p>' + esc(o.short) + '</p>' +
         '<span class="occasion__more">Découvrir →</span></div></a>';
     }).join('');
+  }
+
+  /* ---------- page « Nos services » ---------- */
+  function renderServicesPage() {
+    var list = $('#svcList');
+    if (!list) return;
+    list.innerHTML = data.occasions.map(function (o, i) {
+      var url = occUrl(o);
+      var packs = o.id === 'mariage' ? (data.packages || []) : ((data.servicePacks || {})[o.id] || []);
+      var names = packs.map(function (p) { return p.name; }).filter(Boolean);
+      return '<article class="svc' + (i % 2 ? ' svc--rev' : '') + '" id="svc-' + esc(o.id) + '">' +
+        '<a class="svc__img" href="' + url + '" tabindex="-1" aria-hidden="true">' +
+          (o.image ? '<img src="' + esc(U.thumb(o.image)) + '" alt="" loading="lazy">' : placeholder(i + 1, 'Photo à venir')) + '</a>' +
+        '<div class="svc__body"><span class="svc__num">' + String(i + 1).padStart(2, '0') + '</span>' +
+          '<h3><a href="' + url + '">' + esc(o.title) + '</a></h3>' +
+          '<p>' + esc(o.text || o.short) + '</p>' +
+          ((o.includes || []).length ? '<ul class="svc__inc">' + o.includes.map(function (x) { return '<li><span class="icon">' + T.icons.check + '</span><span>' + esc(x) + '</span></li>'; }).join('') + '</ul>' : '') +
+          (names.length ? '<p class="svc__packs"><span>' + names.length + ' packs</span> ' + names.map(esc).join(' · ') + '</p>' : '') +
+          '<div class="svc__actions"><a href="' + url + '" class="btn btn--gold btn--sm">Découvrir</a>' +
+          (names.length ? '<a href="' + url + '#formules" class="btn btn--outline btn--sm">Voir les packs</a>' : '') + '</div>' +
+        '</div></article>';
+    }).join('');
+    var ex = $('#svcExtras');
+    if (ex) ex.innerHTML = ['Neggafa et tenues', 'Photographe et vidéaste', 'DJ ou orchestre', 'Issawa et dakka marrakchia', 'Location de salle ou de villa', 'Service à domicile']
+      .map(function (x) { return '<li><span class="icon">' + T.icons.check + '</span>' + esc(x) + '</li>'; }).join('');
   }
 
   function renderServices() {
@@ -1156,6 +1181,7 @@
   renderOccasionPage();
   renderOccasions();
   renderServices();
+  renderServicesPage();
   renderDishes();
   renderPackages();
   renderStats();
