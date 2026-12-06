@@ -1804,3 +1804,30 @@ html.pt-card body::before { z-index: 48 !important; }
 @media (max-width: 520px) { .svc-steps { grid-template-columns: 1fr; gap: 12px; } .svc-steps li { padding: 22px 20px; } }
 .service__img { position: relative; }
 .service__img .ph em { font-style: normal; font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; opacity: .8; }
+
+/* ---------- « Nos services » : frise chronologique ---------- */
+.tl { --dot: 54px; list-style: none; margin: 10px 0 0; padding: 0; position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+.tl__line { position: absolute; top: calc(var(--dot) / 2 - 1px); left: 12.5%; right: 12.5%; height: 2px; background: var(--line); border-radius: 2px; }
+.tl__fill { position: absolute; inset: 0; background: linear-gradient(90deg, var(--gold-light), var(--gold)); transform: scaleX(0); transform-origin: 0 50%; transition: transform .25s linear; border-radius: inherit; }
+.tl__item { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.tl__dot { position: relative; z-index: 1; width: var(--dot); height: var(--dot); border-radius: 50%; display: grid; place-items: center; background: var(--ivory); border: 2px solid var(--line); color: var(--gold); font: 400 1.25rem/1 var(--lux); transition: background .45s, border-color .45s, color .45s, box-shadow .45s, transform .45s; }
+.tl__item.is-on .tl__dot { background: var(--ink); border-color: var(--gold); color: var(--gold-light); box-shadow: 0 0 0 6px rgba(176, 138, 69, .14); transform: scale(1.06); }
+.tl__card { margin-top: 22px; background: var(--white); border: 1px solid var(--line); border-radius: 18px; padding: 22px 20px 24px; width: 100%; opacity: .55; transform: translateY(10px); transition: opacity .5s, transform .5s, box-shadow .5s, border-color .5s; }
+.tl__item.is-on .tl__card { opacity: 1; transform: none; box-shadow: 0 14px 34px rgba(74, 58, 35, .08); border-color: rgba(176, 138, 69, .35); }
+.tl__card { position: relative; }
+.tl__card::before { content: ""; position: absolute; top: -8px; left: 50%; width: 14px; height: 14px; background: var(--white); border-left: 1px solid; border-top: 1px solid; border-color: inherit; transform: translateX(-50%) rotate(45deg); }
+.tl__when { display: inline-block; font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold-dark); background: var(--gold-soft); border-radius: 999px; padding: 3px 10px; }
+.tl__card h3 { font: 400 1.45rem/1.15 var(--lux); margin: .55em 0 .35em; }
+.tl__card p { margin: 0; color: var(--muted); font-size: .9rem; }
+.tl--static .tl__fill { transform: none; }
+@media (max-width: 860px) {
+  .tl { --dot: 44px; grid-template-columns: 1fr; gap: 18px; padding-left: 0; }
+  .tl__line { top: 6px; bottom: 6px; left: calc(var(--dot) / 2 - 1px); right: auto; width: 2px; height: auto; }
+  .tl__fill { transform: scaleY(0); transform-origin: 50% 0; background: linear-gradient(180deg, var(--gold-light), var(--gold)); }
+  .tl--static .tl__fill { transform: none; }
+  .tl__item { flex-direction: row; align-items: flex-start; text-align: left; gap: 16px; }
+  .tl__dot { flex-shrink: 0; font-size: 1.05rem; }
+  .tl__card { margin-top: 0; padding: 16px 18px 18px; border-radius: 16px; transform: translateX(8px); }
+  .tl__card::before { top: 15px; left: -8px; transform: rotate(45deg); border-top: 0; border-bottom: 1px solid; border-color: inherit; }
+  .tl__card h3 { font-size: 1.3rem; margin-top: .45em; }
+}

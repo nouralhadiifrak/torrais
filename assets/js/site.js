@@ -1202,6 +1202,7 @@
   initForm();
   initToTop();
   initMenuBar();
+  initTimeline();
   initEdgeFades();
   initPackStack();
   $('#year').textContent = new Date().getFullYear();
@@ -1256,6 +1257,31 @@
     window.addEventListener('scroll', function () { if (!t) { t = true; requestAnimationFrame(place); } }, { passive: true });
     window.addEventListener('resize', place);
     place();
+  }
+
+  /* ---------- « Nos services » : frise des étapes ---------- */
+  function initTimeline() {
+    var tl = $('#svcTimeline');
+    if (!tl) return;
+    var fill = $('.tl__fill', tl), items = $$('.tl__item', tl), raf = false;
+    var mq = window.matchMedia('(max-width: 860px)');
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { tl.classList.add('tl--static'); items.forEach(function (it) { it.classList.add('is-on'); }); return; }
+    function update() {
+      raf = false;
+      var r = tl.getBoundingClientRect(), vh = window.innerHeight;
+      // verticale (téléphone) : suit le défilement ; horizontale : progresse quand la frise traverse l'écran
+      var pct = mq.matches ? (vh * 0.62 - r.top) / r.height : (vh * 0.9 - r.top) / (vh * 0.55);
+      pct = Math.max(0, Math.min(1, pct));
+      fill.style.transform = mq.matches ? 'scaleY(' + pct + ')' : 'scaleX(' + pct + ')';
+      items.forEach(function (it, i) {
+        var at = mq.matches ? (it.offsetTop + 18) / r.height : (i + .5) / items.length;
+        it.classList.toggle('is-on', pct >= at - .001);
+      });
+    }
+    function req() { if (!raf) { raf = true; requestAnimationFrame(update); } }
+    window.addEventListener('scroll', req, { passive: true });
+    window.addEventListener('resize', req);
+    update();
   }
 
   /* ---------- « Nos menus » : barre des 5 familles, fixée sous l'en-tête ---------- */
