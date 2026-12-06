@@ -123,7 +123,8 @@
             '<div class="nav__menu"><a href="services.html" class="nav__menuall"' + (PAGE === 'services' ? ' aria-current="page"' : '') + '>Tous nos services</a>' + occLinks + '</div></div>' +
           '<a href="menus.html"' + (PAGE === 'menus' ? ' aria-current="page"' : '') + '>Nos menus</a>' +
           '<a href="apropos.html"' + (PAGE === 'about' ? ' aria-current="page"' : '') + '>À propos</a></div>' +
-          '<a href="' + (PAGE === 'home' || PAGE === 'occasion' ? '#devis' : HOME + '#devis') + '" class="btn btn--gold btn--sm">Devis gratuit</a>' +
+          '<div class="nav__cta">' + (PAGE === 'composer' ? '' : '<a href="composer.html" class="btn btn--light btn--sm" title="Composer votre événement"><span class="nav__cta-long">Composer votre événement</span><span class="nav__cta-short" aria-hidden="true">Composer</span></a>') +
+          '<a href="' + (PAGE === 'home' || PAGE === 'occasion' ? '#devis' : HOME + '#devis') + '" class="btn btn--gold btn--sm">Devis gratuit</a></div>' +
         '</nav>' +
         '<button class="nav-toggle" id="navToggle" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>' +
       '</div></header>';
