@@ -28,7 +28,7 @@
     { id: 'villa', label: 'Villa', text: 'Une villa pour une fête plus intime.', icon: 'tyafer' },
     { id: 'domicile', label: 'À domicile', text: 'Nous venons chez vous, tout compris.', icon: 'traiteur' }
   ];
-  var STEPS = ['Votre fête', 'Lieu', 'Pack', 'Menu', 'Options', 'Récapitulatif'];
+  var STEPS = ['Votre fête', 'Lieu', 'Pack', 'Menu', 'Récapitulatif'];
   var UNIT_LABEL = { pers: '/ invité', table: '/ table de 10', forfait: 'forfait', unite: "l'unité" };
   var CAT_ICONS = { plats: 'traiteur', desserts: 'buffet', 'sucres-sales': 'tyafer', salades: 'buffet', jus: 'deco' };
   // Ce que les packs comprennent déjà, par famille du menu (« Inclus » dans le menu)
@@ -128,7 +128,7 @@
   function render() {
     root.innerHTML =
       '<div class="composer__main">' +
-        '<ol class="steps-bar steps-bar--6">' + STEPS.map(function (s, i) {
+        '<ol class="steps-bar">' + STEPS.map(function (s, i) {
           return '<li class="' + (i === state.step ? 'is-current' : i <= state.maxStep ? 'is-done' : '') + '"><button type="button" data-goto="' + i + '"' + (i > state.maxStep ? ' disabled' : '') + ' aria-label="Étape ' + (i + 1) + ' : ' + s + (i <= state.maxStep && i !== state.step ? ' (modifier)' : '') + '"><span>' + (i + 1) + '</span>' + s + '</button></li>';
         }).join('') + '</ol>' +
         '<div class="composer__panel" id="composerPanel">' + stepHtml() + '</div>' +
@@ -232,16 +232,6 @@
           '<p class="composer__hint cz-note">Les plats ajoutés sont précisés dans votre devis (prix selon la quantité).</p>';
       }
       return head + packMenu + catBlock;
-    }
-    if (state.step === 4) {
-      var groups = ['Décoration', 'Service'];
-      return '<h2 class="composer__title">Décoration, tyafer et service</h2>' +
-        '<p class="composer__hint">Ce qui est déjà compris dans votre pack est coché d\'office.</p>' +
-        groups.map(function (g) {
-          var list = P.options.filter(function (o) { return o.group === g && o.active !== false; });
-          if (!list.length) return '';
-          return '<h3 class="composer__group">' + esc(g) + '</h3><div class="opt-list">' + list.map(optHtml).join('') + '</div>';
-        }).join('');
     }
     // Récapitulatif
     var e = estimate();
