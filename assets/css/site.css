@@ -1713,12 +1713,12 @@ html.pt-card body::before { z-index: 48 !important; }
 .tw__i { display: inline-block; transform-origin: 0 100%; will-change: transform; }
 
 /* ---------- fondu sur les bords ---------- */
-.edge-fade { position: fixed; left: 0; right: 0; height: 56px; z-index: 40; pointer-events: none; backdrop-filter: blur(2.5px); -webkit-backdrop-filter: blur(2.5px); transition: opacity .4s; }
-.edge-fade--bottom { bottom: 0; -webkit-mask-image: linear-gradient(180deg, transparent, #000 85%); mask-image: linear-gradient(180deg, transparent, #000 85%); }
-.edge-fade--top { top: 0; height: 26px; -webkit-mask-image: linear-gradient(0deg, transparent, #000 90%); mask-image: linear-gradient(0deg, transparent, #000 90%); }
+.edge-fade { position: fixed; left: 0; right: 0; height: 46px; z-index: 40; pointer-events: none; transition: opacity .4s; }
+/* ombre douce : le contenu semble passer sous l'en-tête et sous la barre du bas */
+.edge-fade--bottom { bottom: 0; background: linear-gradient(0deg, rgba(43, 32, 18, .22), rgba(43, 32, 18, .08) 45%, rgba(43, 32, 18, 0)); }
+.edge-fade--top { top: 0; height: 30px; background: linear-gradient(180deg, rgba(43, 32, 18, .2), rgba(43, 32, 18, .06) 50%, rgba(43, 32, 18, 0)); }
 .edge-fade.is-off { opacity: 0; }
-@media (max-width: 760px) { .edge-fade--bottom { height: 40px; } .edge-fade--top { height: 20px; } }
-@media (prefers-reduced-transparency: reduce) { .edge-fade { display: none; } }
+@media (max-width: 760px) { .edge-fade--bottom { height: 36px; } .edge-fade--top { height: 22px; } }
 
 /* ---------- bouton « revenir en haut » ---------- */
 .floating__btn--top { position: relative; width: 48px; height: 48px; align-self: center; border: 0; padding: 0; cursor: pointer; background: rgba(255, 253, 249, .94); color: var(--gold-dark); box-shadow: 0 8px 24px rgba(43, 33, 20, .16);
@@ -1831,3 +1831,5 @@ html.pt-card body::before { z-index: 48 !important; }
   .tl__card::before { top: 15px; left: -8px; transform: rotate(45deg); border-top: 0; border-bottom: 1px solid; border-color: inherit; }
   .tl__card h3 { font-size: 1.3rem; margin-top: .45em; }
 }
+.tl__dot { font: 600 1.15rem/1 var(--sans); }
+@media (max-width: 860px) { .tl__dot { font-size: 1rem; } }
