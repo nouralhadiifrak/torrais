@@ -1835,8 +1835,8 @@ html.pt-card body::before { z-index: 48 !important; }
 @media (max-width: 860px) { .tl__dot { font-size: 1rem; } }
 
 /* bouton blanc (sur photo et dans l'en-tête sombre) */
-.btn--light { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .85); }
-.btn--light:hover, .btn--light:focus-visible { background: #fff; color: var(--ink); border-color: #fff; }
+.btn--light { background: #fff; color: #16130f; border-color: #fff; }
+.btn--light:hover, .btn--light:focus-visible { background: var(--ivory); color: #16130f; border-color: var(--ivory); box-shadow: 0 8px 22px rgba(0, 0, 0, .22); }
 .nav__cta { display: flex; align-items: center; gap: 10px; }
 .nav__cta-long { display: none; }
 @media (max-width: 960px) { .nav__cta-long { display: inline; } .nav__cta-short { display: none; } .nav__cta { flex-direction: column; align-items: stretch; gap: 0; } }
