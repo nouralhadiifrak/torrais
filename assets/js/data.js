@@ -378,10 +378,10 @@
         tagline: 'Réservez la formule mariage à votre service, selon votre choix.'
       },
       services: [
-        { id: 'traiteur', image: '', icon: 'traiteur', title: 'Traiteur', text: 'Cuisine marocaine traditionnelle et internationale : pastilla, méchoui, tajines, plats royaux et desserts, préparés avec soin pour tous vos invités.' },
-        { id: 'buffet', image: '', icon: 'buffet', title: 'Buffet', text: "Buffets et cocktails dînatoires, salés et sucrés, pour vos mariages, fiançailles, anniversaires et événements d'entreprise." },
-        { id: 'tyafer', image: '', icon: 'tyafer', title: 'Tyafer', text: 'Tyafer décorés pour la henné, les fiançailles et la dote : une présentation raffinée des cadeaux, dans le respect de la tradition.' },
-        { id: 'deco', image: '', icon: 'deco', title: 'Décoration', text: 'Décoration des tables, fleurs, lumières et kousha de la mariée, accordées au thème et aux couleurs de votre fête.' }
+        { id: 'traiteur', image: 'assets/img/services/metiers/traiteur.webp', icon: 'traiteur', title: 'Traiteur', text: 'Cuisine marocaine traditionnelle et internationale : pastilla, méchoui, tajines, plats royaux et desserts, préparés avec soin pour tous vos invités.' },
+        { id: 'buffet', image: 'assets/img/services/metiers/buffet.webp', icon: 'buffet', title: 'Buffet', text: "Buffets et cocktails dînatoires, salés et sucrés, pour vos mariages, fiançailles, anniversaires et événements d'entreprise." },
+        { id: 'tyafer', image: 'assets/img/services/metiers/tyafer.webp', icon: 'tyafer', title: 'Tyafer', text: 'Tyafer décorés pour la henné, les fiançailles et la dote : une présentation raffinée des cadeaux, dans le respect de la tradition.' },
+        { id: 'deco', image: 'assets/img/services/metiers/deco.webp', icon: 'deco', title: 'Décoration', text: 'Décoration des tables, fleurs, lumières et kousha de la mariée, accordées au thème et aux couleurs de votre fête.' }
       ],
       packages: defaultPackages(),
       gallery: defaultGallery()
@@ -434,6 +434,9 @@
     // v3 : le vrai menu (liste du gérant + photos)
     if (!d.site.menuV3) { d.site.dishes = defaultMenuDishes(); d.site.menuCats = defaultMenuCats(); d.site.menuV3 = true; }
     if (!d.servicePacks) d.servicePacks = defaultServicePacks();
+    // photos des métiers (Traiteur, Buffet, Tyafer, Décoration) si aucune n'a été choisie
+    var METIER_IMG = { traiteur: 'traiteur', buffet: 'buffet', tyafer: 'tyafer', deco: 'deco' };
+    (d.services || []).forEach(function (sv) { if (!sv.image && METIER_IMG[sv.id]) sv.image = 'assets/img/services/metiers/' + METIER_IMG[sv.id] + '.webp'; });
     d.servicePhotos = defaultServicePhotos();
     if (!d.galleryV4) {
       var have4 = {}; (d.gallery || []).forEach(function (g) { if (g.src) have4[g.src] = 1; });
