@@ -30,7 +30,7 @@
     own = ((data && data.gallery) || []).filter(function (g) { return g.src; }).map(function (g) { return g.src; });
   } catch (e) { own = []; }
   var heroSlide = document.querySelector('#heroSlides .hero__slide.is-active') || document.querySelector('#heroSlides .hero__slide');
-  var heroSrc = 'assets/img/salle.jpg';
+  var heroSrc = 'assets/img/salle.webp';
   if (heroSlide) {
     var m = /url\(["']?(.*?)["']?\)/.exec(heroSlide.style.backgroundImage || '');
     if (m) heroSrc = m[1];

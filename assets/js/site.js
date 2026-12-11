@@ -313,7 +313,7 @@
     $('#packCrumbs').innerHTML = '<a href="index.html">Accueil</a> <span>›</span> ' + (occ ? '<a href="' + occUrl(occ) + '">' + esc(gLabel) + '</a>' : esc(gLabel)) + ' <span>›</span> <span>Pack ' + esc(p.name) + '</span>';
     $('#packTitle').textContent = 'Pack ' + p.name;
     $('#packLead').textContent = gLabel + (p.place ? ' · ' + p.place : '') + (from ? ' · à partir de ' + packPrice(from) : soon ? ' · détails à venir' : '');
-    var bg = p.image || (occ && occ.image) || 'assets/img/salle.jpg';
+    var bg = p.image || (occ && occ.image) || 'assets/img/salle.webp';
     $('#pageHeroBg').style.backgroundImage = 'url("' + U.thumb(bg) + '")';
     $('#packWa').setAttribute('data-wa-text', 'Bonjour TORRAIS EVENT, je suis intéressé(e) par le pack ' + p.name + ' (' + gLabel + ').');
     $('#packHeading').textContent = 'Pack ' + p.name + ', ' + gLabel.toLowerCase();
@@ -892,7 +892,7 @@
       return '<li><span class="icon">' + T.icons.check + '</span><span>' + esc(x) + '</span></li>';
     }).join('');
     var oc = $('#occCompose'); if (oc) oc.href = 'composer.html?type=' + encodeURIComponent(occasion.id);
-    var bg = occasion.image || (data.media.hero[0] && data.media.hero[0].src) || (data.media.heroVideo ? 'assets/img/salle.jpg' : '');
+    var bg = occasion.image || (data.media.hero[0] && data.media.hero[0].src) || (data.media.heroVideo ? 'assets/img/salle.webp' : '');
     if (bg) {
       $('#pageHero').classList.add('page-hero--photo');
       $('#pageHeroBg').style.backgroundImage = 'url("' + U.thumb(bg) + '")';
