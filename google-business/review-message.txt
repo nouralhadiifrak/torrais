@@ -1,0 +1,33 @@
+MESSAGE WHATSAPP APRÈS L'ÉVÉNEMENT — DEMANDE D'AVIS GOOGLE
+À envoyer 1 à 3 jours après l'événement. Remplacez [Prénom] et [LIEN_AVIS]
+(lien « Demander des avis » de la fiche Google : Fiche → Demander des avis → copier le lien).
+
+────────────────────────────────────────
+VERSION FRANÇAISE
+
+Bonjour [Prénom] 🤍
+Toute l'équipe TORRAIS EVENT vous remercie de nous avoir fait confiance pour votre événement. Nous espérons que vous et vos invités avez passé un très beau moment !
+Si vous êtes satisfait(e), pourriez-vous nous laisser un petit avis sur Google ? Cela ne prend qu'une minute et nous aide beaucoup :
+👉 [LIEN_AVIS]
+Merci infiniment, et à très bientôt !
+Saïd — TORRAIS EVENT
+
+────────────────────────────────────────
+VERSION DARIJA (lettres latines)
+
+Salam [Prénom] 🤍
+Chokran bzaf 3la thi9a dyalkom f TORRAIS EVENT. N3tamdo bli nta/nti w les invités dyalek dowztou wa7d l7afla zwina bzaf !
+Ila kan 3ajbek service dyalna, momkin tkteb lina wa7d l'avis sghir 3la Google ? Ghadi ykhed menk ghir d9i9a w ghadi y3awnna bzaf :
+👉 [LIEN_AVIS]
+Allah ykhalik, w nchoufouk 3la khir !
+Saïd — TORRAIS EVENT
+
+────────────────────────────────────────
+VERSION DARIJA (lettres arabes)
+
+السلام عليكم [Prénom] 🤍
+شكرا بزاف على الثقة ديالكم ف TORRAIS EVENT. نتمناو تكونو دوزتو حفلة زوينة نتوما و الضياف ديالكم!
+إلا عجبكم السيرفيس ديالنا، واش ممكن تكتبو لينا رأي صغير على Google؟ غادي ياخد غير دقيقة و غادي يعاونا بزاف:
+👉 [LIEN_AVIS]
+الله يخليكم، و نشوفوكم على خير!
+سعيد — TORRAIS EVENT

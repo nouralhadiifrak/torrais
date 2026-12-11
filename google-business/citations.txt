@@ -1,0 +1,39 @@
+ANNUAIRES À REMPLIR (« citations ») — TORRAIS EVENT
+Règle d'or : écrire EXACTEMENT les mêmes informations partout (même orthographe, même ordre).
+Google compare ces fiches avec votre fiche Google Business : plus elles sont identiques, mieux vous êtes classé.
+
+────────────────────────────────────────
+INFORMATIONS À COPIER-COLLER (identiques partout)
+
+Nom          : TORRAIS EVENT
+Adresse      : Boulevard Mohamed Balafrej, Hay Lhouda N°3, Sidi Moumen, Casablanca, Maroc
+Téléphone    : 06 63 35 15 07   (format international : +212 6 63 35 15 07)
+2e téléphone : 06 33 31 89 36
+E-mail       : torraisevent@gmail.com
+Site web     : https://torraisevent.ma
+Horaires     : Tous les jours, 9h00 – 21h00
+Catégorie    : Traiteur
+Description  : voir description.txt (même texte partout)
+Instagram    : https://www.instagram.com/torrais.event/
+Facebook     : https://www.facebook.com/p/torraisevent-100076320053598/
+
+────────────────────────────────────────
+CHECKLIST
+
+[ ] Google Business Profile — business.google.com (en cours)
+      → Une fois publiée : copier le lien de la fiche et le lien « avis » dans assets/js/config.js
+[ ] Facebook — page « torraisevent »
+      → Paramètres → Infos : vérifier nom, adresse, téléphone, site web, horaires, catégorie « Traiteur »
+[ ] Instagram — @torrais.event
+      → Compte professionnel → Coordonnées : adresse, téléphone, e-mail ; lien du site dans la bio
+[ ] Telecontact — www.telecontact.ma
+      → Inscription gratuite (« Ajouter mon entreprise »), rubrique Traiteurs, Casablanca
+[ ] Kerix — www.kerix.net
+      → « Inscrire votre entreprise », rubrique Traiteurs / Organisation de réceptions
+[ ] annuaire-gratuit.ma — www.annuaire-gratuit.ma
+      → Ajouter une fiche gratuite, catégorie Traiteur, ville Casablanca
+[ ] GoAfricaOnline — www.goafricaonline.com/ma
+      → « Inscrire mon entreprise », pays Maroc, rubrique Traiteurs
+
+Après chaque inscription : noter ici la date et l'identifiant / mot de passe utilisés (dans un endroit sûr).
+Vérifier tous les 6 mois que les informations sont toujours à jour (surtout après un changement de numéro ou d'adresse).
