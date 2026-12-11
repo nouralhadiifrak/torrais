@@ -9,6 +9,66 @@
       "source": "/dashboard/:path*",
       "destination": "/",
       "permanent": false
+    },
+    {
+      "source": "/pack-entreprise-essentiel.html",
+      "destination": "/entreprise.html",
+      "permanent": true
+    },
+    {
+      "source": "/pack-entreprise-essentiel",
+      "destination": "/entreprise.html",
+      "permanent": true
+    },
+    {
+      "source": "/pack-entreprise-prestige.html",
+      "destination": "/entreprise.html",
+      "permanent": true
+    },
+    {
+      "source": "/pack-entreprise-prestige",
+      "destination": "/entreprise.html",
+      "permanent": true
+    },
+    {
+      "source": "/pack-entreprise-royal.html",
+      "destination": "/entreprise.html",
+      "permanent": true
+    },
+    {
+      "source": "/pack-entreprise-royal",
+      "destination": "/entreprise.html",
+      "permanent": true
+    },
+    {
+      "source": "/pack-prive-essentiel.html",
+      "destination": "/evenements-prives.html",
+      "permanent": true
+    },
+    {
+      "source": "/pack-prive-essentiel",
+      "destination": "/evenements-prives.html",
+      "permanent": true
+    },
+    {
+      "source": "/pack-prive-prestige.html",
+      "destination": "/evenements-prives.html",
+      "permanent": true
+    },
+    {
+      "source": "/pack-prive-prestige",
+      "destination": "/evenements-prives.html",
+      "permanent": true
+    },
+    {
+      "source": "/pack-prive-royal.html",
+      "destination": "/evenements-prives.html",
+      "permanent": true
+    },
+    {
+      "source": "/pack-prive-royal",
+      "destination": "/evenements-prives.html",
+      "permanent": true
     }
   ],
   "headers": [

@@ -29,8 +29,8 @@ const PAGES = {
   'services.html': { title: `Nos services de traiteur à Casablanca | ${NAME}`, description: `Mariages et fiançailles, baptêmes et aqiqa, réceptions et buffets d'entreprise, fêtes privées : les services de ${NAME}, traiteur à Casablanca.`, priority: '0.9' },
   'mariage.html': { title: `Traiteur mariage & fiançailles à Casablanca | ${NAME}`, description: `Traiteur de mariage et de fiançailles à Casablanca : dîner marocain, neggafa, décoration, musique et photographe. Packs Essentiel, Villa et Salle de fête.`, priority: '0.9' },
   'bapteme.html': { title: `Traiteur baptême & aqiqa à Casablanca | ${NAME}`, description: `Traiteur pour baptême et aqiqa à Casablanca : méchoui, viande aux pruneaux, thé et douceurs, chez vous ou en salle. Devis gratuit.`, priority: '0.9' },
-  'entreprise.html': { title: `Réceptions & buffets d'entreprise à Casablanca | ${NAME}`, description: `Buffets, cocktails dînatoires et réceptions d'entreprise à Casablanca : séminaires, inaugurations, fins d'année. Service en tenue et facture.`, priority: '0.9' },
-  'evenements-prives.html': { title: `Réceptions privées, henné & anniversaires | ${NAME}`, description: `Traiteur pour soirées du henné, anniversaires et réceptions de famille à Casablanca : menu marocain sur mesure, buffet ou service à table.`, priority: '0.8' },
+  'entreprise.html': { title: `Traiteur pour événements d'entreprise à Casablanca | ${NAME}`, description: `Traiteur sur mesure pour vos événements d'entreprise à Casablanca : séminaires, inaugurations, cocktails, soirées de fin d'année. Devis personnalisé sous 24–48 h.`, priority: '0.9' },
+  'evenements-prives.html': { title: `Traiteur pour événements privés à Casablanca | ${NAME}`, description: `Traiteur sur mesure pour vos fêtes privées à Casablanca : anniversaires, dîners à domicile, retour de Hajj ou Omra, fêtes de famille. Devis sous 24–48 h.`, priority: '0.8' },
   'menus.html': { title: `Menus traiteur marocain à Casablanca | ${NAME}`, description: `Les menus de ${NAME}, traiteur à Casablanca : pastillas, viande aux pruneaux, poulet rôti, méchoui, desserts, jus et thé à la menthe.`, priority: '0.8' },
   'galerie.html': { title: `Galerie mariages & réceptions à Casablanca | ${NAME}`, description: `Photos de mariages, fiançailles, aqiqa et réceptions préparés par ${NAME}, traiteur à Casablanca : tables, buffets, décoration et plats.`, priority: '0.8' },
   'contact.html': { title: `Contact & devis traiteur à Casablanca | ${NAME}`, description: `Contactez ${NAME}, traiteur à Sidi Moumen, Casablanca : téléphone, WhatsApp, adresse et carte. Demandez votre devis gratuit pour votre événement.`, priority: '0.9', business: true },
@@ -40,7 +40,8 @@ const PAGES = {
   'mentions-legales.html': { title: `Mentions légales | ${NAME}`, description: `Mentions légales du site ${SITE.replace('https://', '')} : éditeur, hébergeur et propriété intellectuelle. ${NAME}, traiteur à Casablanca.`, priority: '0.2' },
   'confidentialite.html': { title: `Politique de confidentialité | ${NAME}`, description: `Politique de confidentialité de ${NAME} (loi marocaine 09-08) : données collectées, utilisation, durée de conservation et vos droits.`, priority: '0.2' },
 };
-const SKIP = new Set(['evenement.html']); // simple redirection, non indexée
+// les anciens packs Entreprise / Privés redirigent vers les pages « sur mesure » (vercel.json)
+const SKIP = new Set(['evenement.html', 'pack-entreprise-essentiel.html', 'pack-entreprise-prestige.html', 'pack-entreprise-royal.html', 'pack-prive-essentiel.html', 'pack-prive-prestige.html', 'pack-prive-royal.html']); // simple redirection, non indexée
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const intl = (p) => (p ? '+212' + String(p).replace(/\D/g, '').replace(/^0/, '') : '');

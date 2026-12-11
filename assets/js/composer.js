@@ -21,7 +21,7 @@
     { id: 'fiancailles', label: 'Fiançailles', eventType: 'Fiançailles', icon: 'tyafer', img: 'assets/img/loader/c03.webp' },
     { id: 'bapteme', label: 'Baptême', eventType: 'Aqiqa / Baptême', icon: 'buffet', img: 'assets/img/services/bapteme.webp' },
     { id: 'entreprise', label: 'Entreprise', eventType: "Événement d'entreprise", icon: 'traiteur', img: 'assets/img/services/entreprise.webp' },
-    { id: 'prive', label: 'Autre', eventType: 'Autre', icon: 'buffet', img: 'assets/img/services/prive.webp' }
+    { id: 'prive', label: 'Événement privé', eventType: 'Autre', icon: 'buffet', img: 'assets/img/services/prive.webp' }
   ];
   var PLACES = [
     { id: 'salle', label: 'Salle de fête', text: 'Nous réservons et préparons la salle.', icon: 'deco' },
@@ -61,7 +61,13 @@
   };
   if (q.get('formule')) state.pkg = q.get('formule');
 
-  function currentPacks() { return packsOf(state.type); }
+  // Entreprise et événements privés : toujours sur mesure (pas de packs)
+  var CUSTOM = { entreprise: true, prive: true };
+  function syncCustom() {
+    if (CUSTOM[state.type]) { if (state.pkg !== 'surmesure') { state.pkg = 'surmesure'; state.autoPkg = true; } }
+    else if (state.autoPkg) { state.pkg = ''; state.autoPkg = false; }
+  }
+  function currentPacks() { return CUSTOM[state.type] ? [] : packsOf(state.type); }
   function currentPack() { return currentPacks().filter(function (p) { return p.id === state.pkg; })[0] || null; }
   function packMenus(p) { return ((p && p.menus) || []).filter(function (m) { return m.label; }); }
   function hasFeature(p, name) { return !!p && (p.features || []).some(function (f) { return f.toLowerCase() === name; }); }
@@ -126,6 +132,7 @@
 
   /* ---------- rendu ---------- */
   function render() {
+    syncCustom();
     root.innerHTML =
       '<div class="composer__main">' +
         '<ol class="steps-bar">' + STEPS.map(function (s, i) {
@@ -157,12 +164,18 @@
         '</div>';
     }
     if (state.step === 1) {
-      return '<h2 class="composer__title">Où aura lieu votre ' + esc(t.label.toLowerCase()) + ' ?</h2><p class="composer__hint">Nous nous adaptons à votre lieu.</p>' +
+      return '<h2 class="composer__title">Où aura lieu votre ' + esc(t.id === 'entreprise' ? 'événement d\'entreprise' : t.label.toLowerCase()) + ' ?</h2><p class="composer__hint">Nous nous adaptons à votre lieu.</p>' +
         '<div class="cz-places">' + PLACES.map(function (x, i) {
           return '<label class="cz-place"><input type="radio" name="place" value="' + x.id + '"' + (state.place === x.id ? ' checked' : '') + '>' +
             '<span class="cz-place__box"><span class="cz-place__ph ph cf-ph tone-' + (i + 2) + '">' + T.icons[x.icon] + '<em>Photo à venir</em></span>' +
             '<span class="cz-place__text"><strong>' + esc(x.label) + '</strong><span>' + esc(x.text) + '</span></span><span class="cz-radio" aria-hidden="true"></span></span></label>';
         }).join('') + '</div>';
+    }
+    if (state.step === 2 && CUSTOM[state.type]) {
+      return '<h2 class="composer__title">Votre formule : sur mesure</h2><p class="composer__hint">Pour ' + (state.type === 'entreprise' ? 'les événements d\'entreprise' : 'les événements privés') +
+        ', nous construisons une offre adaptée à vos besoins et à votre budget : menu, service, décoration et personnel. Choisissez vos plats à l\'étape suivante.</p>' +
+        '<label class="cz-custom"><input type="radio" name="pkg" value="surmesure" checked>' +
+          '<span class="cz-custom__box">' + thumb('deco', 5) + '<span><strong>Sur mesure</strong><span>Devis personnalisé sous 24–48 h, sans engagement.</span></span><span class="cz-radio" aria-hidden="true"></span></span></label>';
     }
     if (state.step === 2) {
       var list = currentPacks();
@@ -425,6 +438,7 @@
 
 
   function canLeave(step) {
+    syncCustom();
     var msg = '';
     if (step === 1 && !state.place) msg = 'Choisissez le lieu de votre événement.';
     if (step === 2 && !state.pkg) msg = 'Choisissez un pack (ou « Sur mesure »).';

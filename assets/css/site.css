@@ -1871,3 +1871,34 @@ html.pt-card body::before { z-index: 48 !important; }
 }
 /* ---------- page Galerie ---------- */
 .gallery--page + .gallery-more { margin-top: 34px; }
+
+/* ===================== Pages « sur mesure » (Entreprise, Événements privés) ===================== */
+.sm-badge { display: inline-block; margin: 0 0 .2em; padding: 5px 14px; border-radius: 999px; font-size: .7rem; letter-spacing: .16em; text-transform: uppercase; background: var(--gold-soft); color: var(--gold-dark); }
+.page-hero--photo .sm-badge { background: rgba(255, 255, 255, .14); color: var(--gold-soft); border: 1px solid rgba(239, 227, 200, .45); }
+.sm-types { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.sm-types--6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sm-type { display: flex; flex-direction: column; height: 100%; padding: 24px 22px 22px; background: var(--white); border: 1px solid var(--line); border-radius: 18px; color: inherit; text-decoration: none; transition: transform .35s, box-shadow .35s, border-color .35s; }
+.sm-type:hover, .sm-type:focus-visible { transform: translateY(-4px); box-shadow: 0 16px 36px rgba(74, 58, 35, .1); border-color: rgba(176, 138, 69, .45); }
+.sm-type__icon, .sm-opt__icon { flex-shrink: 0; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--gold-soft); color: var(--gold-dark); }
+.sm-type__icon svg, .sm-opt__icon svg { width: 26px; height: 26px; }
+.sm-type h3 { font: 400 1.35rem/1.15 var(--lux); margin: 16px 0 6px; }
+.sm-type p { margin: 0; color: var(--muted); font-size: .9rem; }
+.sm-opts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
+.sm-opts > .sm-opt { flex: 0 1 calc(25% - 14px); min-width: 0; }
+.sm-opt { display: flex; gap: 16px; align-items: flex-start; padding: 22px 20px; background: var(--white); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+.sm-opt h3 { font: 400 1.25rem/1.2 var(--lux); margin: 4px 0 4px; }
+.sm-opt p { margin: 0; color: var(--muted); font-size: .88rem; }
+@media (min-width: 861px) { .tl--3 { grid-template-columns: repeat(3, 1fr); } .tl--3 .tl__line { left: 16.66%; right: 16.66%; } }
+.field small { font-weight: 400; color: var(--muted); text-transform: none; letter-spacing: 0; }
+@media (max-width: 1000px) { .sm-types, .sm-types--6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sm-opts > .sm-opt { flex-basis: calc(50% - 9px); } }
+@media (max-width: 560px) {
+  .sm-types, .sm-types--6 { gap: 12px; }
+  .sm-type { padding: 16px 14px; border-radius: 16px; }
+  .sm-type__icon { width: 42px; height: 42px; }
+  .sm-type__icon svg { width: 22px; height: 22px; }
+  .sm-type h3 { font-size: 1.12rem; margin-top: 12px; }
+  .sm-type p { font-size: .8rem; }
+  .sm-opts { gap: 12px; }
+  .sm-opts > .sm-opt { flex-basis: 100%; }
+  .sm-opt { padding: 16px; gap: 14px; box-shadow: none; }
+}

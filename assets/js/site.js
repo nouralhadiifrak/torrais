@@ -21,6 +21,8 @@
   var GROUP_OCC = { mariage: 'mariage', fiancailles: 'mariage', bapteme: 'bapteme', entreprise: 'entreprise', prive: 'prive' };
   var GROUP_EVENT = { mariage: 'Mariage', fiancailles: 'Fiançailles', bapteme: 'Aqiqa / Baptême', entreprise: "Événement d'entreprise", prive: 'Autre' };
   function packUrl(group, p) { return 'pack-' + group + '-' + p.id + '.html'; }
+  // Entreprise et événements privés : toujours sur mesure, sans packs
+  var CUSTOM_OCC = { entreprise: true, prive: true };
 
   // Page « univers » : quelle occasion afficher ?
   var occasion = null;
@@ -242,7 +244,8 @@
     if (!list) return;
     list.innerHTML = data.occasions.map(function (o, i) {
       var url = occUrl(o);
-      var packs = o.id === 'mariage' ? (data.packages || []) : ((data.servicePacks || {})[o.id] || []);
+      var custom = !!CUSTOM_OCC[o.id];
+      var packs = custom ? [] : o.id === 'mariage' ? (data.packages || []) : ((data.servicePacks || {})[o.id] || []);
       var names = packs.map(function (p) { return p.name; }).filter(Boolean);
       return '<article class="svc' + (i % 2 ? ' svc--rev' : '') + '" id="svc-' + esc(o.id) + '">' +
         '<a class="svc__img" href="' + url + '" tabindex="-1" aria-hidden="true">' +
@@ -251,9 +254,11 @@
           '<h3><a href="' + url + '">' + esc(o.title) + '</a></h3>' +
           '<p>' + esc(o.text || o.short) + '</p>' +
           ((o.includes || []).length ? '<ul class="svc__inc">' + o.includes.map(function (x) { return '<li><span class="icon">' + T.icons.check + '</span><span>' + esc(x) + '</span></li>'; }).join('') + '</ul>' : '') +
-          (names.length ? '<p class="svc__packs"><span>' + names.length + ' packs</span> ' + names.map(esc).join(' · ') + '</p>' : '') +
+          (custom ? '<p class="svc__packs"><span>Sur mesure</span> Une offre personnalisée selon vos besoins et votre budget</p>' :
+            names.length ? '<p class="svc__packs"><span>' + names.length + ' packs</span> ' + names.map(esc).join(' · ') + '</p>' : '') +
           '<div class="svc__actions"><a href="' + url + '" class="btn btn--gold btn--sm">Découvrir</a>' +
-          (names.length ? '<a href="' + url + '#formules" class="btn btn--outline btn--sm">Voir les packs</a>' : '') + '</div>' +
+          (custom ? '<a href="' + url + '#devis" class="btn btn--outline btn--sm">Devis sur mesure</a>' :
+            names.length ? '<a href="' + url + '#formules" class="btn btn--outline btn--sm">Voir les packs</a>' : '') + '</div>' +
         '</div></article>';
     }).join('');
     var ex = $('#svcExtras');
@@ -886,9 +891,10 @@
   function renderOccasionPage() {
     if (!occasion) return;
     // le h1 et le titre de l'onglet sont écrits dans le HTML (référencement) : on ne les remplace pas
-    $('#occShort').textContent = occasion.short;
-    $('#occText').textContent = occasion.text;
-    $('#occIncludes').innerHTML = (occasion.includes || []).map(function (x) {
+    var short = $('#occShort'); if (short && !short.textContent.trim()) short.textContent = occasion.short;
+    var txt = $('#occText'); if (txt) txt.textContent = occasion.text;
+    var inc = $('#occIncludes');
+    if (inc) inc.innerHTML = (occasion.includes || []).map(function (x) {
       return '<li><span class="icon">' + T.icons.check + '</span><span>' + esc(x) + '</span></li>';
     }).join('');
     var oc = $('#occCompose'); if (oc) oc.href = 'composer.html?type=' + encodeURIComponent(occasion.id);
@@ -1100,9 +1106,54 @@
   }
 
   /* ---------- formulaire de devis ---------- */
+  // formulaires « sur mesure » (pages Entreprise et Événements privés)
+  var CUSTOM_FORMS = {
+    entreprise: {
+      types: ['Séminaire', 'Conférence', 'Inauguration', "Soirée de fin d'année", 'Team building', "Déjeuner d'affaires", 'Cocktail', "Ftour Ramadan d'entreprise", 'Autre'],
+      guests: 'Nombre de personnes', company: true,
+      place: '<label class="field"><span>Lieu *</span><input type="text" name="place" required maxlength="120" placeholder="Ex. nos bureaux à Sidi Maârouf, un hôtel…"></label>'
+    },
+    prive: {
+      types: ['Anniversaire', 'Dîner à domicile', 'Fête de réussite', 'Retour de pèlerinage (Hajj / Omra)', 'Fête de famille', 'Ftour Ramadan', 'Autre'],
+      guests: "Nombre d'invités", company: false,
+      place: '<label class="field"><span>Lieu *</span><select name="place" required><option value="">Choisir…</option><option>À domicile</option><option>En salle</option><option>Autre lieu / je ne sais pas encore</option></select></label>'
+    }
+  };
+  function renderCustomForm(mount, cf) {
+    mount.innerHTML =
+      '<form class="form" id="quoteForm" data-custom="1" novalidate>' +
+        '<div class="form__row">' +
+          '<label class="field"><span>Nom complet *</span><input type="text" name="name" required maxlength="80" autocomplete="name" placeholder="Ex. Salma Bennani"></label>' +
+          (cf.company ? '<label class="field"><span>Entreprise *</span><input type="text" name="company" required maxlength="100" autocomplete="organization" placeholder="Nom de votre société"></label>' :
+            '<label class="field"><span>Téléphone / WhatsApp *</span><input type="tel" name="phone" required maxlength="20" autocomplete="tel" placeholder="06 XX XX XX XX"></label>') +
+        '</div>' +
+        '<div class="form__row">' +
+          (cf.company ? '<label class="field"><span>Téléphone / WhatsApp *</span><input type="tel" name="phone" required maxlength="20" autocomplete="tel" placeholder="06 XX XX XX XX"></label>' : '') +
+          '<label class="field"><span>Type d\'événement *</span><select name="eventType" required><option value="">Choisir…</option>' +
+            cf.types.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select></label>' +
+          (cf.company ? '' : '<label class="field"><span>Date de l\'événement *</span><input type="date" name="date" required min="' + U.iso(new Date()) + '"></label>') +
+        '</div>' +
+        '<div class="form__row">' +
+          (cf.company ? '<label class="field"><span>Date de l\'événement *</span><input type="date" name="date" required min="' + U.iso(new Date()) + '"></label>' : '') +
+          '<label class="field"><span>' + cf.guests + ' *</span><input type="number" name="guests" inputmode="numeric" required min="5" max="2000" step="1" placeholder="Ex. 80"></label>' +
+          (cf.company ? '' : cf.place) +
+        '</div>' +
+        '<div class="form__row">' +
+          (cf.company ? cf.place : '') +
+          '<label class="field"><span>Budget approximatif <small>(facultatif)</small></span><select name="budget"><option value="">Je ne sais pas encore</option>' +
+            '<option>Moins de 10 000 DH</option><option>10 000 – 25 000 DH</option><option>25 000 – 50 000 DH</option><option>50 000 – 100 000 DH</option><option>Plus de 100 000 DH</option></select></label>' +
+        '</div>' +
+        '<label class="field"><span>Votre message</span><textarea name="message" rows="4" maxlength="1000" placeholder="Horaires, type de service souhaité, menu, régimes particuliers…"></textarea></label>' +
+        '<p class="form__error" id="formError" role="alert" hidden></p>' +
+        '<button type="submit" class="btn btn--wa btn--block"><span class="icon">' + T.icons.whatsapp + '</span> Demander mon devis<span class="hide-xs"> sur WhatsApp</span></button>' +
+        '<p class="form__hint">Votre demande s\'ouvre dans WhatsApp, prête à envoyer · Devis personnalisé sous 24–48 h · Sans engagement</p>' +
+      '</form>';
+  }
   function renderQuoteForm() {
     var mount = $('#quoteMount');
     if (!mount) return;
+    var cf = CUSTOM_FORMS[mount.getAttribute('data-form')];
+    if (cf) { renderCustomForm(mount, cf); mount.insertAdjacentHTML('beforeend', successHtml()); return; }
     mount.innerHTML =
       '<form class="form" id="quoteForm" novalidate>' +
         '<div class="form__row">' +
@@ -1123,8 +1174,10 @@
         '<p class="form__error" id="formError" role="alert" hidden></p>' +
         '<button type="submit" class="btn btn--wa btn--block"><span class="icon">' + T.icons.whatsapp + '</span> Envoyer ma demande<span class="hide-xs"> sur WhatsApp</span></button>' +
         '<p class="form__hint">Votre demande s\'ouvre dans WhatsApp, prête à envoyer · Réponse rapide · Sans engagement</p>' +
-      '</form>' +
-      '<div class="form form--success" id="formSuccess" hidden>' +
+      '</form>' + successHtml();
+  }
+  function successHtml() {
+    return '<div class="form form--success" id="formSuccess" hidden>' +
         '<div class="success__icon"><span class="icon">' + T.icons.check + '</span></div>' +
         '<h3>Votre demande est prête !</h3>' +
         '<p>WhatsApp s\'est ouvert avec votre message : il ne vous reste qu\'à appuyer sur « Envoyer ». Si WhatsApp ne s\'est pas ouvert, utilisez ce bouton :</p>' +
@@ -1139,6 +1192,13 @@
     var success = $('#formSuccess');
     var errorBox = $('#formError');
 
+    // carte d'un type d'événement (pages sur mesure) : pré-choisit le type dans le formulaire
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-event]');
+      if (!a) return;
+      var sel = form.elements.eventType, want = a.getAttribute('data-event');
+      if (Array.prototype.some.call(sel.options, function (o) { return o.value === want; })) { sel.value = want; sel.classList.remove('is-invalid'); }
+    });
     // « Demander un devis » sur une formule : pré-remplit le message
     document.addEventListener('click', function (e) {
       var a = e.target.closest('[data-package]');
@@ -1158,7 +1218,10 @@
       e.preventDefault();
       var f = form.elements;
       var missing = [];
-      ['name', 'phone', 'eventType', 'date', 'guests'].forEach(function (n) {
+      var custom = form.getAttribute('data-custom') === '1';
+      var need = ['name', 'phone', 'eventType', 'date', 'guests'];
+      if (custom) { need.push('place'); if (f.company) need.push('company'); }
+      need.forEach(function (n) {
         var ok = String(f[n].value).trim() !== '';
         f[n].classList.toggle('is-invalid', !ok);
         if (!ok) missing.push(n);
@@ -1176,12 +1239,16 @@
         name: U.clip(f.name.value, 80), phone: U.clip(f.phone.value, 20), eventType: U.clip(f.eventType.value, 60),
         date: U.clip(f.date.value, 10), guests: Math.min(2000, Math.max(0, Math.round(+f.guests.value) || 0)), budget: U.clip(f.budget.value, 60), message: U.clip(f.message.value, 1000)
       };
-      var text = 'Bonjour TORRAIS EVENT, je souhaite un devis.\n' +
+      var company = f.company ? U.clip(f.company.value, 100) : '';
+      var place = f.place ? U.clip(f.place.value, 120) : '';
+      var text = 'Bonjour TORRAIS EVENT, je souhaite un devis' + (custom ? ' sur mesure' : '') + '.\n' +
         '• Nom : ' + req.name + '\n' +
+        (company ? '• Entreprise : ' + company + '\n' : '') +
         '• Téléphone : ' + req.phone + '\n' +
         '• Événement : ' + req.eventType + '\n' +
         '• Date : ' + U.formatDate(req.date) + '\n' +
-        '• Invités : ' + req.guests + '\n' +
+        (f.company ? '• Personnes : ' : '• Invités : ') + req.guests + '\n' +
+        (place ? '• Lieu : ' + place + '\n' : '') +
         (req.budget ? '• Budget : ' + req.budget + '\n' : '') +
         (req.message ? '• Message : ' + req.message : '');
       var url = U.waLink(s.whatsapp || s.phone, text);
