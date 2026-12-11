@@ -118,6 +118,7 @@
       }).join('\n') +
       (U.clip(f.note.value, 1000) ? '\n\n• Précisions : ' + U.clip(f.note.value, 1000) : '');
     window.open(U.waLink(S.whatsapp || S.phone, text), '_blank', 'noopener');
+    if (window.TorraisTrack) window.TorraisTrack('devis_whatsapp', { method: 'commande_menu' });
   });
 
   render();

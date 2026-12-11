@@ -274,7 +274,7 @@
       '</form>' +
       '<div class="composer__done" id="composerDone" hidden><div class="success__icon"><span class="icon">' + T.icons.check + '</span></div>' +
         '<h3>Votre composition est prête !</h3><p>WhatsApp s\'est ouvert avec votre message : appuyez sur « Envoyer ». ' + esc(S.owner || 'Nous') + ' vous répond très vite avec votre devis.</p>' +
-        '<a href="#" class="btn btn--wa" id="composerDoneWa"><span class="icon">' + T.icons.whatsapp + '</span> Ouvrir WhatsApp</a></div>';
+        '<a href="#" class="btn btn--wa" id="composerDoneWa" data-no-track><span class="icon">' + T.icons.whatsapp + '</span> Ouvrir WhatsApp</a></div>';
   }
 
   // Menu d'un pack (« Poulet + viande aux pruneaux ») : une image coupée en deux, un plat de chaque côté
@@ -494,6 +494,7 @@
     var extra = U.clip(f.message.value, 1000);
     var url = U.waLink(S.whatsapp || S.phone, waText(name) + '\n• Téléphone : ' + phone + (extra ? '\n• Message : ' + extra : ''));
     window.open(url, '_blank', 'noopener');
+    if (window.TorraisTrack) window.TorraisTrack('devis_whatsapp', { method: 'simulateur', event_type: typeOf(state.type).eventType });
     form.hidden = true;
     var done = $('#composerDone');
     done.hidden = false;

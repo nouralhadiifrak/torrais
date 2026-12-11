@@ -42,8 +42,8 @@ window.TORRAIS_CONFIG = {
   googleProfile: '',        // TODO : lien de la fiche Google Business (quand elle est publiée)
   googleReview: '',         // TODO : lien « laisser un avis » Google (remplace [LIEN_AVIS])
 
-  // Mesure d'audience Google Analytics 4. TODO : coller l'ID « G-XXXXXXX » ; vide = désactivé
-  ga4Id: '',
+  // Mesure d'audience Google Analytics 4 (ID « G-… ») ; vide = désactivé
+  ga4Id: 'G-VYGHHXKMEL',
 
   // Google Search Console : code de la balise « google-site-verification »
   // (seulement la valeur content="…"), puis lancer : node tools/sync-config.js

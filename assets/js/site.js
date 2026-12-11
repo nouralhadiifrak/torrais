@@ -1181,7 +1181,7 @@
         '<div class="success__icon"><span class="icon">' + T.icons.check + '</span></div>' +
         '<h3>Votre demande est prête !</h3>' +
         '<p>WhatsApp s\'est ouvert avec votre message : il ne vous reste qu\'à appuyer sur « Envoyer ». Si WhatsApp ne s\'est pas ouvert, utilisez ce bouton :</p>' +
-        '<a href="#" class="btn btn--wa btn--block" id="successWa"><span class="icon">' + T.icons.whatsapp + '</span> Ouvrir WhatsApp</a>' +
+        '<a href="#" class="btn btn--wa btn--block" id="successWa" data-no-track><span class="icon">' + T.icons.whatsapp + '</span> Ouvrir WhatsApp</a>' +
         '<button type="button" class="btn btn--ghost btn--block" id="newRequest">Faire une autre demande</button>' +
       '</div>';
   }
@@ -1253,6 +1253,7 @@
         (req.message ? '• Message : ' + req.message : '');
       var url = U.waLink(s.whatsapp || s.phone, text);
       window.open(url, '_blank', 'noopener');
+      if (window.TorraisTrack) window.TorraisTrack('devis_whatsapp', { method: 'formulaire', form_type: custom ? ($('#quoteMount').getAttribute('data-form') || 'sur_mesure') : 'devis', event_type: req.eventType });
       var wa = $('#successWa');
       wa.href = url;
       wa.target = '_blank';
