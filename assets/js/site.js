@@ -122,9 +122,10 @@
           '<div class="nav__drop"><button type="button" class="nav__droptoggle" aria-expanded="false"' + (PAGE === 'services' || occasion ? ' data-current="1"' : '') + '>Nos services <span aria-hidden="true">▾</span></button>' +
             '<div class="nav__menu"><a href="services.html" class="nav__menuall"' + (PAGE === 'services' ? ' aria-current="page"' : '') + '>Tous nos services</a>' + occLinks + '</div></div>' +
           '<a href="menus.html"' + (PAGE === 'menus' ? ' aria-current="page"' : '') + '>Nos menus</a>' +
-          '<a href="apropos.html"' + (PAGE === 'about' ? ' aria-current="page"' : '') + '>À propos</a></div>' +
+          '<a href="galerie.html"' + (PAGE === 'gallery' ? ' aria-current="page"' : '') + '>Galerie</a>' +
+          '<a href="contact.html"' + (PAGE === 'contact' ? ' aria-current="page"' : '') + '>Contact</a></div>' +
           '<div class="nav__cta">' + (PAGE === 'composer' ? '' : '<a href="composer.html" class="btn btn--light btn--sm" title="Composer votre événement"><span class="nav__cta-long">Composer votre événement</span><span class="nav__cta-short" aria-hidden="true">Composer</span></a>') +
-          '<a href="' + (PAGE === 'home' || PAGE === 'occasion' ? '#devis' : HOME + '#devis') + '" class="btn btn--gold btn--sm">Devis gratuit</a></div>' +
+          '<a href="' + (PAGE === 'home' || PAGE === 'occasion' || PAGE === 'contact' ? '#devis' : HOME + '#devis') + '" class="btn btn--gold btn--sm">Devis gratuit</a></div>' +
         '</nav>' +
         '<button class="nav-toggle" id="navToggle" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>' +
       '</div></header>';
@@ -142,17 +143,19 @@
           '<p>Traiteur de mariages et d\'événements à <span data-bind="city"></span>. Traiteur · Tyafer · Buffet · Décoration.</p>' +
           '<div class="footer__links">' +
             '<a href="#" data-bind-href="instagram" target="_blank" rel="noopener" aria-label="Instagram"><span class="icon" data-icon="instagram"></span></a>' +
+            '<a href="#" data-bind-href="facebook" data-hide-empty="facebook" target="_blank" rel="noopener" aria-label="Facebook"><span class="icon" data-icon="facebook"></span></a>' +
             '<a href="#" data-wa-link aria-label="WhatsApp"><span class="icon" data-icon="whatsapp"></span></a>' +
             '<a href="#" data-bind-tel="phone" aria-label="Appeler"><span class="icon" data-icon="phone"></span></a>' +
           '</div></div>' +
         '<div><h3>Nos services</h3><ul><li><a href="services.html">Tous nos services</a></li>' + data.occasions.map(function (o) { return '<li><a href="' + occUrl(o) + '">' + esc(o.title) + '</a></li>'; }).join('') + '</ul></div>' +
         '<div><h3>Le site</h3><ul>' +
-          '<li><a href="menus.html">Nos menus</a></li><li><a href="apropos.html">À propos</a></li><li><a href="' + PACKS_URL + '">Packs mariage</a></li><li><a href="composer.html">Composer votre événement</a></li>' +
-          '<li><a href="' + HOME + '#galerie">Galerie</a></li><li><a href="' + HOME + '#faq">Questions fréquentes</a></li><li><a href="' + (PAGE === 'home' || PAGE === 'occasion' ? '#devis' : HOME + '#devis') + '">Devis gratuit</a></li></ul></div>' +
+          '<li><a href="menus.html">Nos menus</a></li><li><a href="galerie.html">Galerie</a></li><li><a href="apropos.html">À propos</a></li><li><a href="contact.html">Contact</a></li><li><a href="' + PACKS_URL + '">Packs mariage</a></li><li><a href="composer.html">Composer votre événement</a></li>' +
+          '<li><a href="' + HOME + '#faq">Questions fréquentes</a></li><li><a href="' + (PAGE === 'home' || PAGE === 'occasion' || PAGE === 'contact' ? '#devis' : HOME + '#devis') + '">Devis gratuit</a></li></ul></div>' +
         '<div><h3>Contact</h3><ul class="footer__contact">' +
           '<li><a href="#" data-bind-tel="phone" data-bind="phoneDisplay"></a></li>' +
+          '<li data-hide-empty="phone2"><a href="#" data-bind-tel="phone2" data-bind="phone2Display"></a></li>' +
           '<li data-hide-empty="email"><a href="#" data-bind-mail="email" data-bind="email"></a></li>' +
-          '<li><span data-bind="address"></span></li><li><span data-bind="hours"></span></li></ul></div>' +
+          '<li><a href="contact.html#carte" data-bind="address"></a></li><li><span data-bind="hours"></span></li></ul></div>' +
       '</div>' +
       '<div class="container footer__bottom"><span>© <span id="year"></span> TORRAIS EVENT. Tous droits réservés.</span>' +
         '<span class="footer__legal"><a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Politique de confidentialité</a></span>' +
@@ -160,7 +163,7 @@
       // Barre d'actions sur téléphone : devis et simulateur (WhatsApp reste en bouton flottant)
       (PAGE === 'composer' ? '' :
         '<nav class="mbar" aria-label="Actions rapides">' +
-          '<a class="mbar__btn mbar__btn--main" href="' + (PAGE === 'home' || PAGE === 'occasion' ? '#devis' : HOME + '#devis') + '">Devis gratuit</a>' +
+          '<a class="mbar__btn mbar__btn--main" href="' + (PAGE === 'home' || PAGE === 'occasion' || PAGE === 'contact' ? '#devis' : HOME + '#devis') + '">Devis gratuit</a>' +
           '<a class="mbar__btn" href="composer.html">Composer votre événement</a>' +
         '</nav>') +
       '<div class="floating">' +
@@ -205,8 +208,13 @@
       el.target = '_blank';
       el.rel = 'noopener';
     });
+    // carte Google Maps (page Contact) : position exacte si elle est dans config.js, sinon l'adresse
     var map = $('#mapFrame');
-    if (map && s.address) map.src = 'https://maps.google.com/maps?q=' + encodeURIComponent(s.address) + '&z=12&output=embed';
+    var C = window.TORRAIS_CONFIG || {};
+    var where = C.geo && C.geo.lat ? C.geo.lat + ',' + C.geo.lng : s.address + ', Maroc';
+    if (map && s.address) map.src = 'https://maps.google.com/maps?q=' + encodeURIComponent(where) + '&z=15&output=embed';
+    var mapLink = $('#mapLink');
+    if (mapLink) mapLink.href = C.googleProfile || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(where);
   }
 
   /* ---------- sections ---------- */
@@ -302,7 +310,6 @@
     var menus = (p.menus || []).filter(function (m) { return m.label; });
     var prices = menus.map(function (m) { return +m.price; }).filter(Boolean);
     var from = prices.length ? Math.min.apply(null, prices) : 0;
-    document.title = 'Pack ' + p.name + ' — ' + gLabel + ' — TORRAIS EVENT';
     $('#packCrumbs').innerHTML = '<a href="index.html">Accueil</a> <span>›</span> ' + (occ ? '<a href="' + occUrl(occ) + '">' + esc(gLabel) + '</a>' : esc(gLabel)) + ' <span>›</span> <span>Pack ' + esc(p.name) + '</span>';
     $('#packTitle').textContent = 'Pack ' + p.name;
     $('#packLead').textContent = gLabel + (p.place ? ' · ' + p.place : '') + (from ? ' · à partir de ' + packPrice(from) : soon ? ' · détails à venir' : '');
@@ -640,8 +647,30 @@
   }
 
   var galleryList = [];
+  // texte alternatif descriptif : « Mariage — TORRAIS EVENT, traiteur à Casablanca »
+  function photoAlt(g) {
+    if (g.alt) return g.alt;
+    var what = g.caption || ({ Mariages: 'Mariage', Cuisine: 'Plat du traiteur', Tyafer: 'Tyafer décorés', 'Décoration': 'Décoration d\'événement' })[g.category] || 'Événement';
+    return what + ' — TORRAIS EVENT, traiteur à Casablanca';
+  }
+  // page Galerie : toutes les photos (galerie + photos de chaque service), sans doublon, classées par occasion
+  var GAL_OCC = { mariage: 'Mariages', bapteme: 'Baptêmes & aqiqa', entreprise: 'Entreprise', prive: 'Réceptions privées' };
+  var GAL_ALT = { mariage: 'Mariage', bapteme: 'Baptême et aqiqa', entreprise: 'Réception d\'entreprise', prive: 'Réception privée' };
+  function fullGallery() {
+    var seen = {}, out = [];
+    function add(g) { if (!g.src || seen[g.src]) return; seen[g.src] = 1; out.push(g); }
+    Object.keys(GAL_OCC).forEach(function (k) {
+      ((data.servicePhotos || {})[k] || []).forEach(function (src) {
+        add({ src: src, caption: '', category: GAL_OCC[k], alt: GAL_ALT[k] + ' organisé par TORRAIS EVENT, traiteur à Casablanca' });
+      });
+    });
+    data.gallery.forEach(function (g) {
+      add({ src: g.src, caption: g.caption === 'Mariage' ? '' : g.caption, category: g.category === 'Mariages' ? 'Mariages' : 'Cuisine & décoration', alt: photoAlt(g) });
+    });
+    return out;
+  }
   function photoInner(g, i) {
-    if (g.src) return '<img src="' + esc(U.thumb(g.src)) + '" alt="' + esc(g.caption) + '" loading="lazy">';
+    if (g.src) return '<img src="' + esc(U.thumb(g.src)) + '" alt="' + esc(photoAlt(g)) + '" loading="lazy" decoding="async">';
     return placeholder(g.tone != null ? g.tone : i);
   }
   /* ---------- galerie de l'accueil : « Drift Wall » ----------
@@ -733,7 +762,7 @@
     var box = $('#galleryGrid');
     if (!box) return;
     if (box.classList.contains('drift')) { renderDrift(box); return; }
-    var all = data.gallery.slice();
+    var all = PAGE === 'gallery' ? fullGallery() : data.gallery.slice();
     if (occasion || PAGE === 'pack') {
       // pages de service : les photos du service, sinon des emplacements « photo à venir »
       var sid = occasion ? occasion.id : GROUP_OCC[PACK_GROUP];
@@ -756,7 +785,9 @@
   function renderFilters() {
     var box = $('#galleryFilters');
     if (!box) return;
-    var cats = ['Tout'].concat(T.GALLERY_CATEGORIES.filter(function (c) { return data.gallery.some(function (g) { return g.category === c; }); }));
+    var src = PAGE === 'gallery' ? fullGallery() : data.gallery;
+    var catList = PAGE === 'gallery' ? ['Mariages', 'Baptêmes & aqiqa', 'Entreprise', 'Réceptions privées', 'Cuisine & décoration'] : T.GALLERY_CATEGORIES;
+    var cats = ['Tout'].concat(catList.filter(function (c) { return src.some(function (g) { return g.category === c; }); }));
     if (cats.length < 3) { box.hidden = true; return; }
     box.innerHTML = cats.map(function (c, i) {
       return '<button type="button" class="filter' + (i === 0 ? ' is-active' : '') + '" role="tab" aria-selected="' + (i === 0) + '" data-filter="' + esc(c) + '">' + esc(c) + '</button>';
@@ -854,10 +885,8 @@
   /* ---------- page « univers » ---------- */
   function renderOccasionPage() {
     if (!occasion) return;
-    document.title = occasion.title + ' — TORRAIS EVENT, traiteur à Casablanca';
-    $('#occTitle').textContent = occasion.title;
+    // le h1 et le titre de l'onglet sont écrits dans le HTML (référencement) : on ne les remplace pas
     $('#occShort').textContent = occasion.short;
-    $('#occHeading').textContent = occasion.title + ' avec TORRAIS EVENT';
     $('#occText').textContent = occasion.text;
     $('#occIncludes').innerHTML = (occasion.includes || []).map(function (x) {
       return '<li><span class="icon">' + T.icons.check + '</span><span>' + esc(x) + '</span></li>';
@@ -988,7 +1017,7 @@
     function show(i) {
       index = (i + galleryList.length) % galleryList.length;
       var g = galleryList[index];
-      fig.innerHTML = (g.src ? '<img src="' + esc(g.src) + '" alt="' + esc(g.caption) + '">' : '<div class="lightbox__ph">' + photoInner(g, index) + '</div>') +
+      fig.innerHTML = (g.src ? '<img src="' + esc(g.src) + '" alt="' + esc(photoAlt(g)) + '">' : '<div class="lightbox__ph">' + photoInner(g, index) + '</div>') +
         '<figcaption>' + esc(g.caption || '') + '</figcaption>';
     }
     var fromTile = null;

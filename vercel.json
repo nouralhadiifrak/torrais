@@ -17,7 +17,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'sha256-YXTJt86qTWpko7iLyUXkgS+Tim+ZoumJBzje2nAgy/0=' 'sha256-mYsrWvFvYPH8cnfrOF+pP6hN7f1n1uI4Sowk07hbgG4=' 'sha256-F4EFahQswIpi8eOWtTgZPgrIJR3XGZVp869K4UlD+yw=' 'sha256-eTAQjgIMf2xZWFQSBD9+FlF59hlIffPFpQnbjelFDoI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self' https://www.googletagmanager.com 'sha256-YXTJt86qTWpko7iLyUXkgS+Tim+ZoumJBzje2nAgy/0=' 'sha256-mYsrWvFvYPH8cnfrOF+pP6hN7f1n1uI4Sowk07hbgG4=' 'sha256-F4EFahQswIpi8eOWtTgZPgrIJR3XGZVp869K4UlD+yw=' 'sha256-eTAQjgIMf2xZWFQSBD9+FlF59hlIffPFpQnbjelFDoI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; media-src 'self'; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src https://www.google.com https://maps.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
         },
         {
           "key": "X-Frame-Options",

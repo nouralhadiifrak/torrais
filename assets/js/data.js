@@ -58,6 +58,7 @@
     instagram: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg>',
     pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
     clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    facebook: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h-2.5A3.5 3.5 0 0 0 9 6.5V10H6.5v3.5H9V21h3.5v-7.5H15l.5-3.5h-3V7a1 1 0 0 1 1-1H15z"/></svg>',
     mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>'
   };
@@ -359,24 +360,36 @@
     };
   }
 
+  /* ---------- fiche entreprise : lue dans assets/js/config.js (source unique) ---------- */
+  function configSettings() {
+    var C = window.TORRAIS_CONFIG || {};
+    var addr = [C.street, C.district, [C.postalCode, C.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+    return {
+      businessName: C.businessName || 'TORRAIS EVENT',
+      owner: C.owner || '',
+      phone: C.phone || '',
+      phone2: C.phone2 || '',
+      whatsapp: C.whatsapp || C.phone || '',
+      email: C.email || '',
+      instagram: C.instagram || '',
+      facebook: C.facebook || '',
+      googleReviews: C.googleReview || '',
+      googleProfile: C.googleProfile || '',
+      city: C.city || 'Casablanca',
+      address: addr || 'Casablanca, Maroc',
+      street: C.street || '',
+      district: C.district || '',
+      hours: C.hours || '',
+      tagline: C.tagline || ''
+    };
+  }
+
   /* ---------- contenu par défaut du site ---------- */
   function defaultContent() {
     return {
       // Photos du site : logo, diaporama du héros, photo « Notre maison »
       media: { logo: '', about: '', hero: [] },
-      settings: {
-        businessName: 'TORRAIS EVENT',
-        owner: 'Saïd',
-        phone: '0663351507',
-        phone2: '0633318936',
-        whatsapp: '0663351507',
-        email: '',
-        instagram: 'https://www.instagram.com/torrais.event/',
-        city: 'Casablanca',
-        address: 'Casablanca, Maroc',
-        hours: 'Tous les jours, de 9h à 21h',
-        tagline: 'Réservez la formule mariage à votre service, selon votre choix.'
-      },
+      settings: configSettings(),
       services: [
         { id: 'traiteur', image: 'assets/img/services/metiers/traiteur.webp', icon: 'traiteur', title: 'Traiteur', text: 'Cuisine marocaine traditionnelle et internationale : pastilla, méchoui, tajines, plats royaux et desserts, préparés avec soin pour tous vos invités.' },
         { id: 'buffet', image: 'assets/img/services/metiers/buffet.webp', icon: 'buffet', title: 'Buffet', text: "Buffets et cocktails dînatoires, salés et sucrés, pour vos mariages, fiançailles, anniversaires et événements d'entreprise." },
@@ -492,6 +505,8 @@
       d.packagesV3 = true;
     }
     (d.gallery || []).forEach(function (g) { if (!g.category) g.category = GALLERY_GUESS[g.caption] || 'Mariages'; });
+    // coordonnées : toujours celles de config.js (même si un ancien contenu est enregistré dans le navigateur)
+    d.settings = configSettings();
     return d;
   }
   function load() {
