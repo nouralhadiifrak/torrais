@@ -92,11 +92,9 @@ function seoBlock(file, meta) {
     `<meta name="twitter:description" content="${esc(meta.description)}">`,
     `<meta name="twitter:image" content="${img}">`,
   ];
-  if (file === 'index.html') {
-    lines.push(C.searchConsole
-      ? `<meta name="google-site-verification" content="${esc(C.searchConsole)}">`
-      : '<!-- TODO Google Search Console : renseigner searchConsole dans assets/js/config.js puis relancer node tools/sync-config.js -->');
-  }
+  // Google Search Console : balise de vérification sur toutes les pages
+  if (C.searchConsole) lines.push(`<meta name="google-site-verification" content="${esc(C.searchConsole)}">`);
+  else if (file === 'index.html') lines.push('<!-- TODO Google Search Console : renseigner searchConsole dans assets/js/config.js puis relancer node tools/sync-config.js -->');
   if (meta.business) lines.push(`<script type="application/ld+json">${businessJsonLd()}</script>`);
   if (file === 'index.html') lines.push(`<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', '@id': SITE + '/#website', name: NAME, url: SITE + '/', inLanguage: 'fr-MA' })}</script>`);
   lines.push('<script src="assets/js/analytics.js" defer></script>');

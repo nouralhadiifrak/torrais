@@ -45,9 +45,9 @@ window.TORRAIS_CONFIG = {
   // Mesure d'audience Google Analytics 4. TODO : coller l'ID « G-XXXXXXX » ; vide = désactivé
   ga4Id: '',
 
-  // Google Search Console. TODO : coller le code de la balise « google-site-verification »
+  // Google Search Console : code de la balise « google-site-verification »
   // (seulement la valeur content="…"), puis lancer : node tools/sync-config.js
-  searchConsole: '',
+  searchConsole: 'C4_ovMyWOP9jFl-eFquF9vtIhg5O63-EKbumGNAnS4A',
 
   tagline: 'Réservez la formule mariage à votre service, selon votre choix.'
 };
